@@ -176,7 +176,9 @@
   .heart-refresh:disabled{opacity:.45;cursor:default}
   .line-card{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
   .line-card .card-head h3{margin:0;font-size:20px;font-weight:800}
-  .line-card .heart{height:56px}
+  .line-card .heart{height:56px;margin-top:14px}
+  .line-latest{color:var(--muted);font-size:15px;margin:14px 0 0}
+  .line-latest span{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   @media (max-width:560px){.line-card{padding:17px}.line-card .card-head h3{font-size:19px;white-space:nowrap}}
 </style>
 </head>
@@ -276,11 +278,8 @@
     <div class="line-card">
       <div class="card-head line-head">
         <h3>移动线路<span class="pill wait" id="lineBadge">24h --</span></h3>
-        <span class="badge wait" id="lineStateBadge">检测中</span>
       </div>
-      <div class="rows">
-        <div class="row"><span class="k">最新：</span><span class="v" id="lineLatest">—</span></div>
-      </div>
+      <p class="line-latest">最新：<span id="lineLatest">—</span></p>
       <div class="heart" id="heartBars" aria-hidden="true"></div>
       <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
       <p class="empty-note" id="heartEmpty">暂无历史记录，本次检测完成后会记下第一条。</p>
@@ -382,10 +381,12 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var day = h.filter(function(r){ return r.t >= dayAgo; });
     var pill = $("lineBadge");
     if (day.length){
-      var pct = Math.round(day.filter(function(r){ return r.ok; }).length / day.length * 100);
-      pill.textContent = "24h  " + pct + "%";
+      var pct = day.filter(function(r){ return r.ok; }).length / day.length * 100;
+      pill.textContent = "24h  " + pct.toFixed(2) + "%";
       pill.className = "pill" + (pct >= 90 ? "" : " bad");
     } else { pill.textContent = "24h  --"; pill.className = "pill wait"; }
+    var lastRec = h[h.length-1];
+    if (lastRec) $("lineLatest").textContent = (lastRec.ok && lastRec.ms != null) ? lastRec.ms + " ms" : "未连通";
     var tb = $("recBody");
     if (h.length){
       tb.innerHTML = h.slice(-8).reverse().map(function(r){
@@ -429,7 +430,6 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     var oks = results.filter(function(r){ return r.ok; }).map(function(r){ return r.ms; });
     if (oks.length){
       var last = Math.round(oks[oks.length-1]), a = Math.round(avg(oks)), j = jitter(oks);
-      var lsb = $("lineStateBadge"); lsb.className = "badge ok"; lsb.textContent = "线路通畅";
       if (info){
         if (info.ServerName) $("srvName").textContent = info.ServerName;
         if (info.Version) $("srvVer").textContent = info.Version;
@@ -439,15 +439,14 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       $("srvNote").textContent = "检测完成，服务器可达。"; renderHistory();
       var ver = (info && info.Version) || ($("srvVer").textContent !== "—" ? $("srvVer").textContent : "");
       setCapsule("ok", "影视库 | " + (ver ? ver + " | " : "") + last + " ms");
-      $("lineLatest").innerHTML = last + " <small>ms</small>";
+      $("lineLatest").textContent = last + " ms";
       $("linePing").innerHTML = a + " <small>ms</small>";
       $("lineJitter").innerHTML = (j === null ? "—" : Math.round(j) + " <small>ms</small>");
     } else if (done){
-      var lsb2 = $("lineStateBadge"); lsb2.className = "badge bad"; lsb2.textContent = "线路未通";
       $("srvBar").className = "bad"; $("srvBar").style.width = "100%";
       $("srvNote").textContent = "未连通，关 VPN 再刷新试试。"; renderHistory();
       setCapsule("bad", "影视库 | 未连通");
-      $("lineLatest").textContent = "—";
+      $("lineLatest").textContent = "未连通";
       $("linePing").textContent = "—"; $("lineJitter").textContent = "—";
     }
     if (done) $("srvTime").textContent = fmtTime(Date.now());
