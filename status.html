@@ -203,17 +203,6 @@
       <p class="desc">真实检测：读取 Emby 公开信息接口。</p>
     </section>
 
-    <section class="card svc" aria-label="选片系统">
-      <div class="card-head">
-        <div><h2>选片系统</h2><div class="addr mono">moviepilot.wuyk66.top:8443</div></div>
-        <span class="badge wait" id="svcMpBadge">检测中</span>
-      </div>
-      <div class="rows"><div class="row"><span class="k">响应延迟</span><span class="v" id="svcMpLatency">—</span></div></div>
-      <div class="heart" id="svcMpHeart" aria-hidden="true"></div>
-      <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
-      <p class="desc">真实检测：从你当前网络连接 MoviePilot。</p>
-      <div class="card-foot"><span class="note">选片、订阅都在这里。</span></div>
-    </section>
 
     <section class="card svc" aria-label="阿里云监控">
       <div class="card-head">
@@ -603,7 +592,7 @@
     else done();
   });
 
-  /* ---------- 服务卡：Emby / 选片 / 阿里云监控 ---------- */
+  /* ---------- 服务卡：Emby / 阿里云监控 ---------- */
   function svcHistory(key){
     try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch(e){ return []; }
   }
@@ -638,16 +627,12 @@
     b.className = "badge " + state; b.textContent = badgeText;
     $(prefix + "Latency").innerHTML = latencyMs == null ? "—" : Math.round(latencyMs) + " <small>ms</small>";
   }
-  [["ysk_svc_emby_v1","svcEmbyHeart"],["ysk_svc_mp_v1","svcMpHeart"],["ysk_svc_kuma_v1","svcKumaHeart"]]
+  [["ysk_svc_emby_v1","svcEmbyHeart"],["ysk_svc_kuma_v1","svcKumaHeart"]]
     .forEach(function(p){ svcRender(p[0], p[1]); });
 
   probeOnce(6000).then(function(r){
     svcSet("svcEmby", r.ok ? "ok" : "bad", r.ok ? "运行正常" : "未连通", r.ok ? r.ms : null);
     svcRecord("ysk_svc_emby_v1", "svcEmbyHeart", r.ok, r.ms);
-  });
-  probeUrl("https://moviepilot.wuyk66.top:8443/?t=" + Date.now(), 8000).then(function(r){
-    svcSet("svcMp", r.ok ? "ok" : "bad", r.ok ? "运行正常" : "未连通", r.ok ? r.ms : null);
-    svcRecord("ysk_svc_mp_v1", "svcMpHeart", r.ok, r.ms);
   });
   probeUrl("http://192.168.31.156:3001/?t=" + Date.now(), 3000).then(function(r){
     if (r.ok){
