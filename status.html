@@ -81,10 +81,12 @@
   .desc{color:var(--muted);font-size:14.5px;margin:12px 0 0}
   .desc strong{color:var(--ink)}
 
-  .heart{display:flex;gap:4px;align-items:flex-end;height:52px;margin-top:18px}
-  .heart i{flex:1;min-width:3px;background:var(--accent);border-radius:3px 3px 1px 1px;opacity:.92}
+  .heart{display:flex;gap:3px;align-items:stretch;height:64px;margin-top:18px;width:100%}
+  .heart i{flex:1 1 0;min-width:2px;height:100%;background:var(--accent);border-radius:2px;opacity:.95}
   .heart i.fail{background:var(--red)}
-  .heart i.idle{background:var(--line);opacity:.55}
+  .heart i.idle{background:#262b2d;opacity:1}
+  .line-desc{color:var(--muted);font-size:15px;margin:10px 0 4px}
+  .card-head h2 .pill{font-size:15px;padding:5px 16px}
   .heart-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:8px}
   .empty-note{color:var(--muted);font-size:14px;margin-top:12px}
 
@@ -169,10 +171,9 @@
   <section class="card" aria-label="移动线路检测">
     <div class="card-head">
       <div>
-        <h2>移动线路</h2>
-        <div class="addr">访客设备 → 影视库服务器</div>
+        <h2>移动线路<span class="pill wait" id="lineBadge">24h --</span></h2>
+        <p class="line-desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
       </div>
-      <span class="badge wait" id="lineBadge">检测中</span>
     </div>
     <div class="rows">
       <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
@@ -294,12 +295,20 @@
     for (var i = 0; i < slots; i++){
       var el = document.createElement("i");
       var rec = h[start + i - (slots - Math.min(h.length, slots))];
-      if (!rec) { el.className = "idle"; el.style.height = "18%"; }
-      else if (!rec.ok) { el.className = "fail"; el.style.height = "100%"; }
-      else { el.style.height = Math.max(18, Math.min(100, 100 - rec.ms/8)) + "%"; }
+      if (!rec) { el.className = "idle"; }
+      else if (!rec.ok) { el.className = "fail"; }
+      el.style.height = "100%";
       bars.appendChild(el);
     }
     $("heartEmpty").style.display = h.length ? "none" : "";
+    var dayAgo = Date.now() - 24*3600*1000;
+    var day = h.filter(function(r){ return r.t >= dayAgo; });
+    var pill = $("lineBadge");
+    if (day.length){
+      var pct = Math.round(day.filter(function(r){ return r.ok; }).length / day.length * 100);
+      pill.textContent = "24h  " + pct + "%";
+      pill.className = "pill" + (pct >= 90 ? "" : " bad");
+    } else { pill.textContent = "24h  --"; pill.className = "pill wait"; }
     var tb = $("recBody");
     if (h.length){
       tb.innerHTML = h.slice(-8).reverse().map(function(r){
@@ -352,7 +361,7 @@
       }
       $("srvBar").className = "";
       $("srvBar").style.width = Math.max(8, Math.min(100, 100 - a/6)) + "%";
-      $("srvNote").textContent = "检测完成，服务器可达。"; $("srvAvg").innerHTML = a + " <small>ms</small> / " + (j===null?"—":Math.round(j)+" <small>ms</small>"); $("lineBadge").className="badge ok"; $("lineBadge").textContent="线路通畅";
+      $("srvNote").textContent = "检测完成，服务器可达。"; $("srvAvg").innerHTML = a + " <small>ms</small> / " + (j===null?"—":Math.round(j)+" <small>ms</small>"); renderHistory();
       var ver = (info && info.Version) || ($("srvVer").textContent !== "—" ? $("srvVer").textContent : "");
       setCapsule("ok", "影视库 | " + (ver ? ver + " | " : "") + last + " ms");
       $("lineLatest").innerHTML = last + " <small>ms</small>";
@@ -362,7 +371,7 @@
       badge.className = "badge bad"; badge.textContent = "未连通";
       $("srvLatency").textContent = "—";
       $("srvBar").className = "bad"; $("srvBar").style.width = "100%";
-      $("srvNote").textContent = "未连通，关 VPN 再刷新试试。"; $("srvAvg").textContent="—"; $("lineBadge").className="badge bad"; $("lineBadge").textContent="未连通";
+      $("srvNote").textContent = "未连通，关 VPN 再刷新试试。"; $("srvAvg").textContent="—"; renderHistory();
       setCapsule("bad", "影视库 | 未连通");
       $("lineLatest").textContent = "—";
       $("linePing").textContent = "—"; $("lineJitter").textContent = "—";
