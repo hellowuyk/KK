@@ -203,21 +203,6 @@
     </div>
   </section>
 
-  <!-- 移动线路 -->
-  <section class="card" aria-label="移动线路检测">
-    <div class="card-head line-head">
-      <h2>移动线路<span class="pill wait" id="lineBadge">24h --</span></h2>
-      <span class="badge wait" id="lineStateBadge">检测中</span>
-    </div>
-    <p class="line-desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
-    <div class="rows">
-      <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
-    </div>
-    <div class="heart" id="heartBars" aria-hidden="true"></div>
-    <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
-    <p class="empty-note" id="heartEmpty">暂无历史记录，本次检测完成后会记下第一条。</p>
-  </section>
-
   <!-- 服务状态 -->
   <div class="svc-grid" aria-label="服务状态">
     <section class="card svc" aria-label="Emby 主播放服务器">
@@ -247,6 +232,21 @@
       <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
     </section>
   </div>
+
+  <!-- 移动线路 -->
+  <section class="card" aria-label="移动线路检测">
+    <div class="card-head line-head">
+      <h2>移动线路<span class="pill wait" id="lineBadge">24h --</span></h2>
+      <span class="badge wait" id="lineStateBadge">检测中</span>
+    </div>
+    <p class="line-desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
+    <div class="rows">
+      <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
+    </div>
+    <div class="heart" id="heartBars" aria-hidden="true"></div>
+    <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
+    <p class="empty-note" id="heartEmpty">暂无历史记录，本次检测完成后会记下第一条。</p>
+  </section>
 
   <!-- 宽带测速 -->
   <section class="card" id="speed" aria-label="宽带测速">
