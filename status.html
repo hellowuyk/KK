@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
-<link rel="preconnect" href="https://cdn.npmmirror.com" crossorigin />
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="preconnect" href="https://lib.baomitu.com" crossorigin />
+<link rel="preconnect" href="https://cdn.bootcdn.net" crossorigin />
 <link rel="preconnect" href="https://speed.cloudflare.com" crossorigin />
-<link rel="dns-prefetch" href="https://cdn.npmmirror.com" />
-<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
+<link rel="dns-prefetch" href="https://lib.baomitu.com" />
+<link rel="dns-prefetch" href="https://cdn.bootcdn.net" />
 <title>影视库 · 状态检测</title>
 <style>
   :root{
@@ -124,7 +124,11 @@
   .speed-top{align-items:flex-start;text-align:left}.speed-top p{margin-left:0;margin-right:0}
   @media (max-width:560px){
     .card{padding:20px 17px}
-    .badge{margin-left:0}
+    .badge{margin-left:auto}
+    .line-head{flex-wrap:nowrap}
+    .line-head h2{font-size:19px;white-space:nowrap}
+    .line-head .pill{margin-left:8px;padding:4px 10px;font-size:13px}
+    .line-head .badge{padding:5px 12px;font-size:13px}
     .gauge .num b{font-size:46px}
   }
 </style>
@@ -169,13 +173,11 @@
 
   <!-- 移动线路 -->
   <section class="card" aria-label="移动线路检测">
-    <div class="card-head">
-      <div>
-        <h2>移动线路<span class="pill wait" id="lineBadge">24h --</span></h2>
-        <p class="line-desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
-      </div>
+    <div class="card-head line-head">
+      <h2>移动线路<span class="pill wait" id="lineBadge">24h --</span></h2>
       <span class="badge wait" id="lineStateBadge">检测中</span>
     </div>
+    <p class="line-desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
     <div class="rows">
       <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
     </div>
@@ -249,7 +251,8 @@
   "use strict";
   var BASE = "https://play.wuyk66.top:8920";
   var INFO = BASE + "/System/Info/Public";
-  var HIST_KEY = "ysk_status_history_v1";
+  var HIST_KEY = "ysk_status_history_v2";
+  try { localStorage.removeItem("ysk_status_history_v1"); } catch(e){}
   var $ = function(id){ return document.getElementById(id); };
 
   function fmtTime(t){
@@ -409,8 +412,9 @@
   }
   /* 多源竞速：国内镜像(npmmirror) / jsDelivr / Cloudflare，先小样本选最快再测 */
   var SPEED_SOURCES = [
-    {name:"国内镜像节点", url:"https://cdn.npmmirror.com/packages/typescript/5.6.3/typescript-5.6.3.tgz", size:4174590, range:true},
-    {name:"jsDelivr 节点", url:"https://cdn.jsdelivr.net/npm/typescript@5.6.3/lib/typescript.js", size:8927529, range:true},
+    {name:"国内节点", url:"https://lib.baomitu.com/typescript/5.6.3/typescript.min.js", size:3365751, range:true},
+    {name:"国内镜像节点", url:"https://cdn.bootcdn.net/ajax/libs/typescript/5.6.3/typescript.min.js", size:3365751, range:true},
+    {name:"jsDelivr 节点", url:"https://fastly.jsdelivr.net/npm/typescript@5.6.3/lib/typescript.js", size:8927529, range:true},
     {name:"Cloudflare 节点", url:"https://speed.cloudflare.com/__down", size:0, range:false}
   ];
   function fetchBytes(src, offset, bytes, signal, onChunk){
@@ -503,20 +507,25 @@
       dots = (dots + 1) % 4;
       btn.textContent = "测速中" + "…".slice(0,1) + ".".repeat(dots);
     }, 300);
-    /* 选节点最多等 800ms，不等最慢/被墙的那个；没结果就直接用国内镜像 */
-    var probeWait = new Promise(function(res){ setTimeout(function(){ res(null); }, 800); });
+    /* 选节点最多等 1200ms；失败自动换下一个源重试，不直接失败 */
+    var probeWait = new Promise(function(res){ setTimeout(function(){ res(null); }, 1200); });
     Promise.race([Promise.all(SPEED_SOURCES.map(function(s){ return probeSource(s, 131072); })), probeWait]).then(function(rs){
-      var best = SPEED_SOURCES[0];
+      var order = SPEED_SOURCES.slice();
       if (rs){
-        rs.sort(function(a,b){ return b.mbps - a.mbps; });
-        if (rs[0].mbps > 0) best = rs[0].src;
+        var ok = rs.filter(function(r){ return r.mbps > 0; }).sort(function(a,b){ return b.mbps - a.mbps; });
+        if (ok.length) order = ok.map(function(r){ return r.src; })
+          .concat(SPEED_SOURCES.filter(function(s){ return ok.every(function(r){ return r.src !== s; }); }));
       }
-      $("speedRating").innerHTML = "测速中<small>已选" + best.name + "，下载样本中…</small>";
-      return mainTest(best, function(m, pk){
-        setGauge(m);
-        $("avgDown").innerHTML = m.toFixed(1) + " <small>Mbps</small>";
-        $("peakDown").innerHTML = pk.toFixed(1) + " <small>Mbps</small>";
-      });
+      function trySrc(i){
+        if (i >= order.length) throw new Error("all sources failed");
+        $("speedRating").innerHTML = "测速中<small>已选" + order[i].name + "，下载样本中…</small>";
+        return mainTest(order[i], function(m, pk){
+          setGauge(m);
+          $("avgDown").innerHTML = m.toFixed(1) + " <small>Mbps</small>";
+          $("peakDown").innerHTML = pk.toFixed(1) + " <small>Mbps</small>";
+        }).catch(function(){ setGauge(0); return trySrc(i + 1); });
+      }
+      return trySrc(0);
     }).then(function(res){
       setGauge(res.mbps);
       var r = ratingFor(res.mbps);
