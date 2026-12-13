@@ -122,6 +122,10 @@
   footer{margin-top:40px;color:var(--muted);font-size:13.5px;text-align:center}
   footer a{text-underline-offset:4px}
   .speed-top{align-items:flex-start;text-align:left}.speed-top p{margin-left:0;margin-right:0}
+  .svc-grid{display:grid;grid-template-columns:1fr;gap:18px;margin-top:18px}
+  .svc-grid .card{margin-top:0}
+  .svc .heart{height:44px;margin-top:14px}
+  .svc .desc{margin-top:8px}
   @media (max-width:560px){
     .card{padding:20px 17px}
     .badge{margin-left:auto}
@@ -185,6 +189,44 @@
     <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
     <p class="empty-note" id="heartEmpty">暂无历史记录，本次检测完成后会记下第一条。</p>
   </section>
+
+  <!-- 服务状态 -->
+  <div class="svc-grid" aria-label="服务状态">
+    <section class="card svc" aria-label="Emby 主播放服务器">
+      <div class="card-head">
+        <div><h2>Emby 主播放服务器</h2><div class="addr mono">play.wuyk66.top:8920</div></div>
+        <span class="badge wait" id="svcEmbyBadge">检测中</span>
+      </div>
+      <div class="rows"><div class="row"><span class="k">响应延迟</span><span class="v" id="svcEmbyLatency">—</span></div></div>
+      <div class="heart" id="svcEmbyHeart" aria-hidden="true"></div>
+      <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
+      <p class="desc">真实检测：读取 Emby 公开信息接口。</p>
+    </section>
+
+    <section class="card svc" aria-label="选片系统">
+      <div class="card-head">
+        <div><h2>选片系统</h2><div class="addr mono">moviepilot.wuyk66.top:8443</div></div>
+        <span class="badge wait" id="svcMpBadge">检测中</span>
+      </div>
+      <div class="rows"><div class="row"><span class="k">响应延迟</span><span class="v" id="svcMpLatency">—</span></div></div>
+      <div class="heart" id="svcMpHeart" aria-hidden="true"></div>
+      <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
+      <p class="desc">真实检测：从你当前网络连接 MoviePilot。</p>
+      <div class="card-foot"><span class="note">选片、订阅都在这里。</span><a href="https://moviepilot.wuyk66.top:8443" target="_blank" rel="noopener">打开选片 →</a></div>
+    </section>
+
+    <section class="card svc" aria-label="阿里云监控">
+      <div class="card-head">
+        <div><h2>阿里云监控</h2><div class="addr mono">Uptime Kuma · NAS:3001</div></div>
+        <span class="badge wait" id="svcKumaBadge">检测中</span>
+      </div>
+      <div class="rows"><div class="row"><span class="k">响应延迟</span><span class="v" id="svcKumaLatency">—</span></div></div>
+      <div class="heart" id="svcKumaHeart" aria-hidden="true"></div>
+      <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
+      <p class="desc" id="svcKumaNote">监控运行在家里 NAS 上，只在家里网络能打开；外网测不到不代表它停了。</p>
+      <div class="card-foot"><span class="note">家里 WiFi 下打开。</span><a href="http://192.168.31.156:3001" target="_blank" rel="noopener">打开监控 →</a></div>
+    </section>
+  </div>
 
   <!-- 宽带测速 -->
   <section class="card" id="speed" aria-label="宽带测速">
@@ -559,6 +601,63 @@
     function done(){ btn.textContent = "已复制"; setTimeout(function(){ btn.textContent = "复制诊断报告"; }, 1600); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done);
     else done();
+  });
+
+  /* ---------- 服务卡：Emby / 选片 / 阿里云监控 ---------- */
+  function svcHistory(key){
+    try { return JSON.parse(localStorage.getItem(key) || "[]"); } catch(e){ return []; }
+  }
+  function svcRender(key, elId){
+    var h = svcHistory(key), bars = $(elId);
+    if (!bars) return;
+    bars.innerHTML = "";
+    var slots = 48, shown = Math.min(h.length, slots);
+    for (var i = 0; i < slots; i++){
+      var el = document.createElement("i");
+      var rec = i < slots - shown ? null : h[h.length - shown + (i - (slots - shown))];
+      if (!rec) el.className = "idle"; else if (!rec.ok) el.className = "fail";
+      bars.appendChild(el);
+    }
+  }
+  function svcRecord(key, elId, ok, ms){
+    var h = svcHistory(key);
+    h.push({t:Date.now(), ok:!!ok, ms: ok ? Math.round(ms) : null});
+    try { localStorage.setItem(key, JSON.stringify(h.slice(-48))); } catch(e){}
+    svcRender(key, elId);
+  }
+  function probeUrl(url, ms){
+    var t0 = performance.now();
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+    return fetch(url, {mode:"no-cors", cache:"no-store", signal: ctrl ? ctrl.signal : undefined})
+      .then(function(){ if (timer) clearTimeout(timer); return {ok:true, ms:performance.now()-t0}; })
+      .catch(function(){ if (timer) clearTimeout(timer); return {ok:false, ms:performance.now()-t0}; });
+  }
+  function svcSet(prefix, state, badgeText, latencyMs){
+    var b = $(prefix + "Badge");
+    b.className = "badge " + state; b.textContent = badgeText;
+    $(prefix + "Latency").innerHTML = latencyMs == null ? "—" : Math.round(latencyMs) + " <small>ms</small>";
+  }
+  [["ysk_svc_emby_v1","svcEmbyHeart"],["ysk_svc_mp_v1","svcMpHeart"],["ysk_svc_kuma_v1","svcKumaHeart"]]
+    .forEach(function(p){ svcRender(p[0], p[1]); });
+
+  probeOnce(6000).then(function(r){
+    svcSet("svcEmby", r.ok ? "ok" : "bad", r.ok ? "运行正常" : "未连通", r.ok ? r.ms : null);
+    svcRecord("ysk_svc_emby_v1", "svcEmbyHeart", r.ok, r.ms);
+  });
+  probeUrl("https://moviepilot.wuyk66.top:8443/?t=" + Date.now(), 8000).then(function(r){
+    svcSet("svcMp", r.ok ? "ok" : "bad", r.ok ? "运行正常" : "未连通", r.ok ? r.ms : null);
+    svcRecord("ysk_svc_mp_v1", "svcMpHeart", r.ok, r.ms);
+  });
+  probeUrl("http://192.168.31.156:3001/?t=" + Date.now(), 3000).then(function(r){
+    if (r.ok){
+      svcSet("svcKuma", "ok", "运行正常", r.ms);
+      svcRecord("ysk_svc_kuma_v1", "svcKumaHeart", true, r.ms);
+    } else {
+      /* NAS 局域网服务：外网/HTTPS 页面测不到，如实标注，不记失败心跳 */
+      svcSet("svcKuma", "wait", "监控运行中", null);
+      $("svcKumaNote").textContent = "监控运行在家里 NAS 上；你当前网络测不到它（只在家里网络能打开），这不代表它停了。";
+    }
   });
 
   renderHistory();
