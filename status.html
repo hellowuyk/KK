@@ -181,7 +181,7 @@
   <section class="card" id="speed" aria-label="宽带测速">
     <div class="speed-top">
       <h2>实时观影带宽与链路抖动仪表盘</h2>
-      <p>下行走公网节点测速，不占服务器上行；线路只发 5 次心跳测延迟与抖动。约耗 10 MB 流量。</p>
+      <p>下行走公网节点测速，不占服务器上行；线路只发 5 次心跳测延迟与抖动。约耗 5 MB 流量。</p>
       <button class="btn" id="speedBtn" type="button">开始测速</button>
     </div>
     <div class="gauge" aria-hidden="true">
@@ -390,30 +390,42 @@
     if (mbps >= 4)  return ["偏慢", "建议 720P 或更低码率"];
     return ["很慢", "建议先换网络再看，或选最低码率"];
   }
-  function downloadSample(bytes, onProgress){
-    var url = "https://speed.cloudflare.com/__down?bytes=" + bytes + "&t=" + Date.now();
-    var t0 = performance.now(), got = 0, peak = 0, lastT = t0, lastGot = 0;
-    return fetch(url, {cache:"no-store"}).then(function(r){
-      if (!r.ok || !r.body) throw new Error("bad response");
-      var reader = r.body.getReader();
-      function step(){
-        return reader.read().then(function(res){
-          if (res.done) return null;
-          got += res.value.length;
-          var now = performance.now();
-          if (now - lastT >= 250){
-            var inst = (got - lastGot) * 8 / ((now - lastT) / 1000) / 1e6;
-            if (inst > peak) peak = inst;
-            lastT = now; lastGot = got;
-            if (onProgress) onProgress(got * 8 / ((now - t0) / 1000) / 1e6);
-          }
-          return step();
-        });
+  function downloadSample(totalBytes, onProgress){
+    var CONNS = 4, per = Math.ceil(totalBytes / CONNS);
+    var t0 = performance.now(), got = 0, peak = 0, lastT = t0, lastGot = 0, lastUi = 0;
+    function tick(){
+      var now = performance.now(), secs = (now - t0) / 1000;
+      if (secs <= 0) return;
+      var mbps = got * 8 / secs / 1e6;
+      if (now - lastT >= 200){
+        var inst = (got - lastGot) * 8 / ((now - lastT) / 1000) / 1e6;
+        if (inst > peak) peak = inst;
+        lastT = now; lastGot = got;
       }
-      return step().then(function(){
-        var secs = (performance.now() - t0) / 1000;
-        return {mbps: got * 8 / secs / 1e6, peak: peak, bytes: got};
+      if (onProgress && now - lastUi >= 100){ lastUi = now; onProgress(mbps, Math.max(peak, mbps)); }
+    }
+    function one(i){
+      var url = "https://speed.cloudflare.com/__down?bytes=" + per + "&t=" + Date.now() + "-" + i;
+      return fetch(url, {cache:"no-store"}).then(function(r){
+        if (!r.ok || !r.body) throw new Error("bad response");
+        var reader = r.body.getReader();
+        function step(){
+          return reader.read().then(function(res){
+            if (res.done) return null;
+            got += res.value.length; tick();
+            return step();
+          });
+        }
+        return step();
       });
+    }
+    var jobs = [];
+    for (var i = 0; i < CONNS; i++) jobs.push(one(i));
+    return Promise.all(jobs).then(function(){
+      var secs = (performance.now() - t0) / 1000;
+      var mbps = got * 8 / secs / 1e6;
+      if (onProgress) onProgress(mbps, Math.max(peak, mbps));
+      return {mbps: mbps, peak: Math.max(peak, mbps), bytes: got};
     });
   }
   var speedRunning = false;
@@ -424,11 +436,14 @@
     btn.disabled = true; btn.textContent = "测速中…";
     $("speedRating").innerHTML = "测速中<small>正在从 Cloudflare 节点下载样本…</small>";
     setGauge(0);
-    /* 先心跳，再下行样本 */
-    runCheck().then(function(){
-      return downloadSample(1000000, null).catch(function(){ return null; });
-    }).then(function(){
-      return downloadSample(10000000, function(m){ setGauge(m); });
+    /* 心跳与测速并行：小预热后 5MB 四连接，数字实时跳 */
+    runCheck();
+    downloadSample(200000, null).catch(function(){ return null; }).then(function(){
+      return downloadSample(5000000, function(m, pk){
+        setGauge(m);
+        $("avgDown").innerHTML = m.toFixed(1) + " <small>Mbps</small>";
+        $("peakDown").innerHTML = pk.toFixed(1) + " <small>Mbps</small>";
+      });
     }).then(function(res){
       setGauge(res.mbps);
       var r = ratingFor(res.mbps);
