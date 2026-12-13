@@ -19,13 +19,6 @@
   a{color:inherit}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .wrap{max-width:860px;margin:0 auto;padding:0 16px 56px}
-  .hero{padding:38px 4px 8px;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:72px 72px;border-bottom:1px solid var(--line);margin:0 -16px;padding-left:20px;padding-right:20px}
-  .hero h1{margin:0;font-size:clamp(34px,8vw,54px);font-weight:900;line-height:1.15;letter-spacing:-.01em;text-align:left}
-  .hero h1 .dim{color:#7d8581}
-  .hero p{color:var(--muted);font-size:16px;margin:16px 0 0;max-width:36em;text-align:left}
-  .hero .meta{color:var(--muted);font-size:14px;margin-top:14px}
-  .recheck{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:24px 0 30px;padding:17px;border-radius:999px;border:0;background:#f2f4f3;color:#0d0f10;font-size:17px;font-weight:800;cursor:pointer;min-height:3.4rem}
-  .recheck:disabled{opacity:.5;cursor:default}
   .pill{display:inline-flex;align-items:center;border:1px solid rgba(47,191,113,.45);background:var(--accent-dim);color:var(--accent);border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;margin-left:12px;vertical-align:middle;font-family:ui-monospace,Menlo,Consolas,monospace}
   .pill.bad{border-color:rgba(224,90,65,.45);background:var(--red-dim);color:var(--red)}
   .pill.wait{border-color:rgba(224,164,74,.45);background:transparent;color:var(--amber)}
@@ -142,13 +135,6 @@
 </header>
 
 <div class="wrap">
-  <section class="hero">
-    <h1 id="heroTitle">正在检测，<span class="dim">稍等一下。</span></h1>
-    <p id="heroDesc">从你当前设备直连影视库主播放服务器，看看现在能不能正常观影。</p>
-    <div class="meta">上次检测：<span id="heroTime">—</span> · 探测方式：浏览器直测</div>
-    <button class="recheck" id="recheckBtn" type="button">↻ 重新一键检测</button>
-  </section>
-
   <div class="capsule" aria-label="影视库状态"><span><i class="dot wait" id="capDot"></i><span class="cap-in" id="capText">影视库&nbsp;|&nbsp;检测中…</span></span></div>
 
   <!-- 主播放服务器 -->
@@ -162,12 +148,14 @@
     </div>
     <div class="rows">
       <div class="row"><span class="k">响应延迟</span><span class="v" id="srvLatency">—</span></div>
+      <div class="row"><span class="k">平均 / 抖动</span><span class="v" id="srvAvg">—</span></div>
       <div class="row"><span class="k">服务名称</span><span class="v" id="srvName">—</span></div>
       <div class="row"><span class="k">Emby 版本</span><span class="v mono" id="srvVer">—</span></div>
+    <div class="row"><span class="k">上次检测</span><span class="v mono" id="srvTime">—</span></div>
     </div>
     <div class="bar"><i id="srvBar"></i></div>
     <div class="card-foot">
-      <span class="note" id="srvNote">服务端直测</span>
+      <span class="note" id="srvNote">检测中…</span>
       <a href="https://play.wuyk66.top:8920" target="_blank" rel="noopener">打开片库 →</a>
     </div>
   </section>
@@ -176,8 +164,10 @@
   <section class="card" aria-label="移动线路检测">
     <div class="card-head">
       <div>
-        <h2>移动线路<span class="pill wait" id="linePill">24h —</span></h2>
+        <h2>移动线路</h2>
+        <div class="addr">访客设备 → 影视库服务器</div>
       </div>
+      <span class="badge wait" id="lineBadge">检测中</span>
     </div>
     <div class="rows">
       <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
@@ -305,14 +295,6 @@
       bars.appendChild(el);
     }
     $("heartEmpty").style.display = h.length ? "none" : "";
-    var day = h.filter(function(r){ return Date.now() - r.t < 24*3600*1000; });
-    var pill = $("linePill");
-    if (day.length){
-      var ok = day.filter(function(r){ return r.ok; }).length;
-      var pct = (ok/day.length*100).toFixed(2).replace(/\.00$/,"");
-      pill.textContent = "24h " + pct + "%";
-      pill.className = "pill" + (ok===day.length ? "" : (ok ? " wait" : " bad"));
-    } else { pill.textContent = "24h —"; pill.className = "pill wait"; }
     var tb = $("recBody");
     if (h.length){
       tb.innerHTML = h.slice(-8).reverse().map(function(r){
@@ -358,8 +340,6 @@
     if (oks.length){
       var last = Math.round(oks[oks.length-1]), a = Math.round(avg(oks)), j = jitter(oks);
       badge.className = "badge ok"; badge.textContent = "运行正常";
-      $("heroTitle").innerHTML = "影视库，<span class=\"dim\">运行正常。</span>";
-      $("heroDesc").textContent = "主播放服务器响应正常，当前可以正常观影。";
       $("srvLatency").innerHTML = last + " <small>ms</small>";
       if (info){
         if (info.ServerName) $("srvName").textContent = info.ServerName;
@@ -367,7 +347,7 @@
       }
       $("srvBar").className = "";
       $("srvBar").style.width = Math.max(8, Math.min(100, 100 - a/6)) + "%";
-      $("srvNote").textContent = "服务端直测";
+      $("srvNote").textContent = "检测完成，服务器可达。"; $("srvAvg").innerHTML = a + " <small>ms</small> / " + (j===null?"—":Math.round(j)+" <small>ms</small>"); $("lineBadge").className="badge ok"; $("lineBadge").textContent="线路通畅";
       var ver = (info && info.Version) || ($("srvVer").textContent !== "—" ? $("srvVer").textContent : "");
       setCapsule("ok", "影视库 | " + (ver ? ver + " | " : "") + last + " ms");
       $("lineLatest").innerHTML = last + " <small>ms</small>";
@@ -375,16 +355,14 @@
       $("lineJitter").innerHTML = (j === null ? "—" : Math.round(j) + " <small>ms</small>");
     } else if (done){
       badge.className = "badge bad"; badge.textContent = "未连通";
-      $("heroTitle").innerHTML = "暂时未连通，<span class=\"dim\">先别急。</span>";
-      $("heroDesc").textContent = "从你当前网络测不到服务器。开着 VPN 或网络没有 IPv6 时就会这样，先关 VPN 再重新检测。";
       $("srvLatency").textContent = "—";
       $("srvBar").className = "bad"; $("srvBar").style.width = "100%";
-      $("srvNote").textContent = "服务端直测未连通";
+      $("srvNote").textContent = "未连通，关 VPN 再刷新试试。"; $("srvAvg").textContent="—"; $("lineBadge").className="badge bad"; $("lineBadge").textContent="未连通";
       setCapsule("bad", "影视库 | 未连通");
       $("lineLatest").textContent = "—";
       $("linePing").textContent = "—"; $("lineJitter").textContent = "—";
     }
-    if (done) $("heroTime").textContent = fmtTime(Date.now());
+    if (done) $("srvTime").textContent = fmtTime(Date.now());
   }
 
   function drawWave(results){
@@ -468,21 +446,13 @@
   });
 
   var checking = false;
-  function doCheck(){
-    if (checking) return Promise.resolve();
-    checking = true;
-    var b = $("recheckBtn"); b.disabled = true; b.textContent = "检测中…";
-    return runCheck().then(function(){
-      checking = false; b.disabled = false; b.innerHTML = "↻ 重新一键检测";
-    });
-  }
-  $("recheckBtn").addEventListener("click", doCheck);
+  function doCheck(){ if(checking) return Promise.resolve(); checking=true; return runCheck().then(function(){checking=false;}); }
   $("copyBtn").addEventListener("click", function(){
     var h = loadHistory(), last = h[h.length-1];
     var txt = "影视库诊断报告\n服务器 play.wuyk66.top:8920\n状态 " +
       (last ? (last.ok ? "运行正常 " + last.ms + " ms" : "未连通") : "暂无记录") +
-      "\n版本 " + $("srvVer").textContent + "\n检测时间 " + $("heroTime").textContent +
-      "\n移动线路 " + $("linePill").textContent + " 最新 " + $("lineLatest").textContent.trim();
+      "\n版本 " + $("srvVer").textContent + "\n检测时间 " + $("srvTime").textContent +
+      "\n移动线路最新 " + $("lineLatest").textContent.trim();
     var btn = this;
     function done(){ btn.textContent = "已复制"; setTimeout(function(){ btn.textContent = "复制诊断报告"; }, 1600); }
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done);
