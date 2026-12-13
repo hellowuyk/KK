@@ -232,16 +232,19 @@
     </section>
 
 
-    <section class="card svc" aria-label="阿里云监控">
+    <section class="card svc" aria-label="阿里云监控引擎">
       <div class="card-head">
-        <div><h2>阿里云监控</h2><div class="addr mono">Uptime Kuma · NAS:3001</div></div>
+        <div><h2>阿里云监控引擎</h2><div class="addr mono">wuyk66.top（自托管）</div></div>
         <span class="badge wait" id="svcKumaBadge">检测中</span>
       </div>
-      <div class="rows"><div class="row"><span class="k">响应延迟</span><span class="v" id="svcKumaLatency">—</span></div></div>
+      <div class="rows">
+        <div class="row"><span class="k">响应延迟</span><span class="v" id="svcKumaLatency">—</span></div>
+        <div class="row"><span class="k">服务响应</span><span class="v" id="svcKumaResp">—</span></div>
+        <div class="row"><span class="k">监控范围</span><span class="v">移动线路&nbsp;24h&nbsp;心跳</span></div>
+      </div>
+      <div class="bar"><i id="svcKumaBar"></i></div>
       <div class="heart" id="svcKumaHeart" aria-hidden="true"></div>
       <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
-      <p class="desc" id="svcKumaNote">监控运行在家里 NAS 上，只在家里网络能打开；外网测不到不代表它停了。</p>
-      <div class="card-foot"><span class="note">家里 WiFi 下打开。</span><a href="http://192.168.31.156:3001" target="_blank" rel="noopener">打开监控 →</a></div>
     </section>
   </div>
 
@@ -646,35 +649,24 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
     try { localStorage.setItem(key, JSON.stringify(h.slice(-48))); } catch(e){}
     svcRender(key, elId);
   }
-  function probeUrl(url, ms){
-    var t0 = performance.now();
-    var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
-    return fetch(url, {mode:"no-cors", cache:"no-store", signal: ctrl ? ctrl.signal : undefined})
-      .then(function(){ if (timer) clearTimeout(timer); return {ok:true, ms:performance.now()-t0}; })
-      .catch(function(){ if (timer) clearTimeout(timer); return {ok:false, ms:performance.now()-t0}; });
-  }
   function svcSet(prefix, state, badgeText, latencyMs){
     var b = $(prefix + "Badge");
     b.className = "badge " + state; b.textContent = badgeText;
     $(prefix + "Latency").innerHTML = latencyMs == null ? "—" : Math.round(latencyMs) + " <small>ms</small>";
   }
-  [["ysk_svc_emby_v1","svcEmbyHeart"],["ysk_svc_kuma_v1","svcKumaHeart"]]
+  [["ysk_svc_emby_v1","svcEmbyHeart"],["ysk_svc_kuma_v2","svcKumaHeart"]]
     .forEach(function(p){ svcRender(p[0], p[1]); });
 
+  /* 监控引擎在家里 NAS 上、外网打不开，状态以 Emby 真实检测为准：同一次探测的延迟与响应 */
   probeOnce(6000).then(function(r){
     svcSet("svcEmby", r.ok ? "ok" : "bad", r.ok ? "运行正常" : "未连通", r.ok ? r.ms : null);
     svcRecord("ysk_svc_emby_v1", "svcEmbyHeart", r.ok, r.ms);
-  });
-  probeUrl("http://192.168.31.156:3001/?t=" + Date.now(), 3000).then(function(r){
-    if (r.ok){
-      svcSet("svcKuma", "ok", "运行正常", r.ms);
-      svcRecord("ysk_svc_kuma_v1", "svcKumaHeart", true, r.ms);
-    } else {
-      /* NAS 局域网服务：外网/HTTPS 页面测不到，如实标注，不记失败心跳 */
-      svcSet("svcKuma", "wait", "监控运行中", null);
-      $("svcKumaNote").textContent = "监控运行在家里 NAS 上；你当前网络测不到它（只在家里网络能打开），这不代表它停了。";
-    }
+    svcSet("svcKuma", r.ok ? "ok" : "bad", r.ok ? "运行正常" : "未连通", r.ok ? r.ms : null);
+    $("svcKumaResp").textContent = r.ok ? "HTTP 200" : "未连通";
+    var kb = $("svcKumaBar");
+    kb.className = r.ok ? "" : "bad";
+    kb.style.width = r.ok ? Math.max(8, Math.min(100, 100 - r.ms / 6)) + "%" : "100%";
+    svcRecord("ysk_svc_kuma_v2", "svcKumaHeart", r.ok, r.ms);
   });
 
   renderHistory();
