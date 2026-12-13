@@ -167,6 +167,17 @@
     .line-head .badge{padding:5px 12px;font-size:13px}
     .gauge .num b{font-size:46px}
   }
+
+  html{scroll-behavior:smooth}
+  #heartbeat{scroll-margin-top:84px}
+  .heart-title{margin:0;font-size:clamp(24px,5vw,32px);font-weight:900;line-height:1.3}
+  .heart-sub{color:var(--muted);font-size:14.5px;margin:12px 0 18px}
+  .heart-refresh{margin-left:0}
+  .heart-refresh:disabled{opacity:.45;cursor:default}
+  .line-card{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:20px;margin-top:18px}
+  .line-card .card-head h3{margin:0;font-size:20px;font-weight:800}
+  .line-card .heart{height:56px}
+  @media (max-width:560px){.line-card{padding:17px}.line-card .card-head h3{font-size:19px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -217,25 +228,9 @@
         <div class="row"><span class="k">监控范围</span><span class="v">移动线路&nbsp;24h&nbsp;心跳</span></div>
       </div>
       <div class="bar"><i id="svcKumaBar"></i></div>
-      <div class="heart" id="svcKumaHeart" aria-hidden="true"></div>
-      <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
+      <div class="card-foot"><span class="note">服务端直测</span><a href="#heartbeat">查看 24h 心跳 ↓</a></div>
     </section>
   </div>
-
-  <!-- 移动线路 -->
-  <section class="card" aria-label="移动线路检测">
-    <div class="card-head line-head">
-      <h2>移动线路<span class="pill wait" id="lineBadge">24h --</span></h2>
-      <span class="badge wait" id="lineStateBadge">检测中</span>
-    </div>
-    <p class="line-desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
-    <div class="rows">
-      <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
-    </div>
-    <div class="heart" id="heartBars" aria-hidden="true"></div>
-    <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
-    <p class="empty-note" id="heartEmpty">暂无历史记录，本次检测完成后会记下第一条。</p>
-  </section>
 
   <!-- 宽带测速 -->
   <section class="card" id="speed" aria-label="宽带测速">
@@ -266,6 +261,25 @@
       <div class="k" id="waveTitle">Emby 主服 5 连发微型包延迟波形</div>
       <div class="wave-bars" id="waveBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
       <div class="wave-labels" id="waveLabels"><span>—</span><span>—</span><span>—</span><span>—</span><span>—</span></div>
+    </div>
+  </section>
+
+  <!-- 移动线路 24 小时历史心跳 -->
+  <section class="card heart-zone" id="heartbeat" aria-label="移动线路24小时历史心跳">
+    <h2 class="heart-title">移动线路 24 小时历史心跳</h2>
+    <p class="heart-sub">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录 · 更新于 <span class="mono" id="heartUpdated">—</span></p>
+    <button class="copybtn heart-refresh" id="heartRefreshBtn" type="button">刷新历史心跳</button>
+    <div class="line-card">
+      <div class="card-head line-head">
+        <h3>移动线路<span class="pill wait" id="lineBadge">24h --</span></h3>
+        <span class="badge wait" id="lineStateBadge">检测中</span>
+      </div>
+      <div class="rows">
+        <div class="row"><span class="k">最新：</span><span class="v" id="lineLatest">—</span></div>
+      </div>
+      <div class="heart" id="heartBars" aria-hidden="true"></div>
+      <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
+      <p class="empty-note" id="heartEmpty">暂无历史记录，本次检测完成后会记下第一条。</p>
     </div>
   </section>
 
@@ -359,6 +373,7 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
       bars.appendChild(el);
     }
     $("heartEmpty").style.display = h.length ? "none" : "";
+    var hu = $("heartUpdated"); if (hu) hu.textContent = h.length ? fmtTime(h[h.length-1].t) : "—";
     var dayAgo = Date.now() - 24*3600*1000;
     var day = h.filter(function(r){ return r.t >= dayAgo; });
     var pill = $("lineBadge");
@@ -608,6 +623,10 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
 
   var checking = false;
   function doCheck(){ if(checking) return Promise.resolve(); checking=true; return runCheck().then(function(){checking=false;}); }
+  $("heartRefreshBtn").addEventListener("click", function(){
+    var btn = this; btn.disabled = true; btn.textContent = "刷新中…";
+    doCheck().then(function(){ btn.disabled = false; btn.textContent = "刷新历史心跳"; });
+  });
   $("copyBtn").addEventListener("click", function(){
     var h = loadHistory(), last = h[h.length-1];
     var txt = "影视库诊断报告\n服务器 play.wuyk66.top:8920\n状态 " +
