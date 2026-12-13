@@ -174,6 +174,7 @@
         <h2>移动线路<span class="pill wait" id="lineBadge">24h --</span></h2>
         <p class="line-desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
       </div>
+      <span class="badge wait" id="lineStateBadge">检测中</span>
     </div>
     <div class="rows">
       <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
@@ -354,6 +355,7 @@
     if (oks.length){
       var last = Math.round(oks[oks.length-1]), a = Math.round(avg(oks)), j = jitter(oks);
       badge.className = "badge ok"; badge.textContent = "运行正常";
+      var lsb = $("lineStateBadge"); lsb.className = "badge ok"; lsb.textContent = "线路通畅";
       $("srvLatency").innerHTML = last + " <small>ms</small>";
       if (info){
         if (info.ServerName) $("srvName").textContent = info.ServerName;
@@ -369,6 +371,7 @@
       $("lineJitter").innerHTML = (j === null ? "—" : Math.round(j) + " <small>ms</small>");
     } else if (done){
       badge.className = "badge bad"; badge.textContent = "未连通";
+      var lsb2 = $("lineStateBadge"); lsb2.className = "badge bad"; lsb2.textContent = "线路未通";
       $("srvLatency").textContent = "—";
       $("srvBar").className = "bad"; $("srvBar").style.width = "100%";
       $("srvNote").textContent = "未连通，关 VPN 再刷新试试。"; $("srvAvg").textContent="—"; renderHistory();
@@ -431,7 +434,7 @@
   }
   function probeSource(src, bytes){
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 1800) : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 900) : null;
     var t0 = performance.now();
     return fetchBytes(src, 0, bytes || 262144, ctrl ? ctrl.signal : undefined, null).then(function(got){
       if (timer) clearTimeout(timer);
@@ -440,7 +443,7 @@
     }).catch(function(){ if (timer) clearTimeout(timer); return {src:src, mbps:0}; });
   }
   function mainTest(src, onProgress){
-    var CONNS = 6, CHUNK = 1048576, DEADLINE_MS = 2500, CAP = 30 * 1048576;
+    var CONNS = 6, CHUNK = 1048576, DEADLINE_MS = 2000, CAP = 30 * 1048576;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
     var got = 0, peak = 0, t0 = null, baseT = null, baseGot = 0, lastT = 0, lastGot = 0, lastUi = 0, stopped = false;
     function nowMbps(){
@@ -478,7 +481,7 @@
     }
     var jobs = [];
     for (var i = 0; i < CONNS; i++) jobs.push(worker(i));
-    var hardStop = new Promise(function(res){ setTimeout(function(){ stopped = true; if (ctrl) ctrl.abort(); res(); }, 4000); });
+    var hardStop = new Promise(function(res){ setTimeout(function(){ stopped = true; if (ctrl) ctrl.abort(); res(); }, 3000); });
     return Promise.race([Promise.all(jobs), hardStop]).then(function(){
       var m = nowMbps();
       if (got < 100000) throw new Error("too little");
@@ -500,10 +503,14 @@
       dots = (dots + 1) % 4;
       btn.textContent = "测速中" + "…".slice(0,1) + ".".repeat(dots);
     }, 300);
-    runCheck();
-    Promise.all(SPEED_SOURCES.map(probeSource)).then(function(rs){
-      rs.sort(function(a,b){ return b.mbps - a.mbps; });
-      var best = rs[0].mbps > 0 ? rs[0].src : SPEED_SOURCES[2];
+    /* 选节点最多等 800ms，不等最慢/被墙的那个；没结果就直接用国内镜像 */
+    var probeWait = new Promise(function(res){ setTimeout(function(){ res(null); }, 800); });
+    Promise.race([Promise.all(SPEED_SOURCES.map(function(s){ return probeSource(s, 131072); })), probeWait]).then(function(rs){
+      var best = SPEED_SOURCES[0];
+      if (rs){
+        rs.sort(function(a,b){ return b.mbps - a.mbps; });
+        if (rs[0].mbps > 0) best = rs[0].src;
+      }
       $("speedRating").innerHTML = "测速中<small>已选" + best.name + "，下载样本中…</small>";
       return mainTest(best, function(m, pk){
         setGauge(m);
