@@ -47,9 +47,11 @@
   .top-in nav a{color:var(--muted);text-decoration:none;padding:6px 0}
   .top-in nav a:hover{color:var(--ink)}
 
-  .capsule{display:flex;justify-content:center;margin:26px 0 6px}
-  .capsule span{display:inline-flex;align-items:center;gap:9px;background:rgba(255,255,255,.06);
-    border:1px solid var(--line);border-radius:999px;padding:10px 20px;font-size:15px;
+  .capsule{display:flex;justify-content:center;margin:22px 0 2px}
+  .capsule>span{display:inline-flex;align-items:center;gap:12px;background:rgba(255,255,255,.03);
+    border:1px solid var(--line);border-radius:999px;padding:8px 10px 8px 18px}
+  .capsule .cap-in{display:inline-flex;align-items:center;background:rgba(255,255,255,.07);
+    border-radius:999px;padding:9px 22px;font-size:16px;white-space:nowrap;
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .dot{width:9px;height:9px;border-radius:50%;background:#8a918e;flex:none}
   .dot.ok{background:var(--accent);box-shadow:0 0 0 3px var(--accent-dim)}
@@ -91,9 +93,9 @@
   .speed-top{display:flex;flex-direction:column;align-items:center;text-align:center}
   .speed-top h2{margin:0;font-size:clamp(24px,5vw,32px);font-weight:900;line-height:1.3}
   .speed-top p{color:var(--muted);font-size:14.5px;max-width:34em;margin:12px 0 20px}
-  .btn{display:inline-flex;align-items:center;gap:9px;border-radius:999px;padding:13px 30px;
-    font-size:15.5px;font-weight:800;cursor:pointer;border:1px solid var(--line);
-    background:#f2f4f3;color:#0d0f10;min-height:2.75rem}
+  .btn{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;border-radius:999px;padding:17px;
+    font-size:17px;font-weight:800;cursor:pointer;border:0;
+    background:#f2f4f3;color:#0d0f10;min-height:3.4rem}
   .btn:disabled{opacity:.45;cursor:default}
   .btn.ghost{background:var(--card2);color:var(--ink)}
   .gauge{position:relative;width:min(340px,86vw);margin:26px auto 4px}
@@ -147,6 +149,8 @@
     <button class="recheck" id="recheckBtn" type="button">↻ 重新一键检测</button>
   </section>
 
+  <div class="capsule" aria-label="影视库状态"><span><i class="dot wait" id="capDot"></i><span class="cap-in" id="capText">影视库&nbsp;|&nbsp;检测中…</span></span></div>
+
   <!-- 主播放服务器 -->
   <section class="card" aria-label="主播放服务器状态">
     <div class="card-head">
@@ -175,7 +179,6 @@
         <h2>移动线路<span class="pill wait" id="linePill">24h —</span></h2>
       </div>
     </div>
-    <p class="desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
     <div class="rows">
       <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
     </div>
@@ -187,8 +190,8 @@
   <!-- 宽带测速 -->
   <section class="card" id="speed" aria-label="宽带测速">
     <div class="speed-top">
-      <h2>观影带宽与链路抖动</h2>
-      <p>下行测速走 Cloudflare 公网节点样本，不占影视库服务器的上行；影视库线路只发 5 次心跳测延迟和抖动。测速会消耗约 10 MB 流量，移动数据下请留意。</p>
+      <h2>实时观影带宽与链路抖动仪表盘</h2>
+      <p>下行走公网节点测速，不占服务器上行；线路只发 5 次心跳测延迟与抖动。约耗 10 MB 流量。</p>
       <button class="btn" id="speedBtn" type="button">开始测速</button>
     </div>
     <div class="gauge" aria-hidden="true">
@@ -200,12 +203,12 @@
         <text x="160" y="26" fill="#9aa3a0" font-size="13" text-anchor="middle">100</text>
         <text x="290" y="189" fill="#9aa3a0" font-size="13" text-anchor="middle">200+</text>
       </svg>
-      <div class="num"><b id="gaugeNum">—</b><span>Mbps 下载</span></div>
+      <div class="num"><b id="gaugeNum">0.0</b><span>Mbps 下载</span></div>
     </div>
-    <div class="rating" id="speedRating">尚未测速<small>点「开始测速」后显示平均下行和建议画质</small></div>
+    <div class="rating" id="speedRating">点击「开始测速」检测当前观影宽带能力<small>测完显示平均下行和建议画质</small></div>
     <div class="stat-grid">
-      <div class="stat"><div class="k">公网平均下行</div><div class="v" id="avgDown">—</div></div>
-      <div class="stat"><div class="k">峰值下行速率</div><div class="v" id="peakDown">—</div></div>
+      <div class="stat"><div class="k">公网平均下行</div><div class="v" id="avgDown">-- <small>Mbps</small></div></div>
+      <div class="stat"><div class="k">峰值下行速率</div><div class="v" id="peakDown">-- <small>Mbps</small></div></div>
       <div class="stat"><div class="k">影视库线路延迟</div><div class="v" id="linePing">—</div></div>
       <div class="stat"><div class="k">影视库线路抖动</div><div class="v" id="lineJitter">—</div></div>
     </div>
@@ -345,6 +348,10 @@
     });
   }
 
+  function setCapsule(state, text){
+    $("capDot").className = "dot " + state;
+    $("capText").textContent = text;
+  }
   function updateServer(results, info, done){
     var oks = results.filter(function(r){ return r.ok; }).map(function(r){ return r.ms; });
     var badge = $("srvBadge");
@@ -361,6 +368,8 @@
       $("srvBar").className = "";
       $("srvBar").style.width = Math.max(8, Math.min(100, 100 - a/6)) + "%";
       $("srvNote").textContent = "服务端直测";
+      var ver = (info && info.Version) || ($("srvVer").textContent !== "—" ? $("srvVer").textContent : "");
+      setCapsule("ok", "影视库 | " + (ver ? ver + " | " : "") + last + " ms");
       $("lineLatest").innerHTML = last + " <small>ms</small>";
       $("linePing").innerHTML = a + " <small>ms</small>";
       $("lineJitter").innerHTML = (j === null ? "—" : Math.round(j) + " <small>ms</small>");
@@ -371,6 +380,7 @@
       $("srvLatency").textContent = "—";
       $("srvBar").className = "bad"; $("srvBar").style.width = "100%";
       $("srvNote").textContent = "服务端直测未连通";
+      setCapsule("bad", "影视库 | 未连通");
       $("lineLatest").textContent = "—";
       $("linePing").textContent = "—"; $("lineJitter").textContent = "—";
     }
@@ -450,7 +460,7 @@
       $("peakDown").innerHTML = Math.max(res.peak, res.mbps).toFixed(1) + " <small>Mbps</small>";
     }).catch(function(){
       $("speedRating").innerHTML = "测速失败<small>测速节点没连上（VPN 或网络拦截都可能），影视库线路心跳结果不受影响。</small>";
-      $("avgDown").textContent = "—"; $("peakDown").textContent = "—";
+      $("avgDown").innerHTML = "-- <small>Mbps</small>"; $("peakDown").innerHTML = "-- <small>Mbps</small>";
     }).then(function(){
       speedRunning = false;
       btn.disabled = false; btn.textContent = "重新测速";
