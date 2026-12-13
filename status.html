@@ -139,7 +139,12 @@
   .stat .v small{font-size:13px;color:var(--muted);font-weight:600}
   .wave{margin-top:22px}
   .wave .k{color:var(--muted);font-size:13.5px;margin-bottom:8px}
-  .wave svg{width:100%;height:72px;display:block;background:var(--card2);border:1px solid var(--line);border-radius:14px}
+  .wave{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:16px 17px}
+  .wave .k{margin-bottom:14px}
+  .wave-bars{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;align-items:end;height:72px}
+  .wave-bars i{display:block;border-radius:7px;background:var(--idle);min-height:14px}
+  .wave-bars i.ok{background:var(--accent)} .wave-bars i.slow{background:#e8a33d} .wave-bars i.fail{background:var(--red)}
+  .wave-labels{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-top:8px;color:var(--muted);font-size:12.5px;text-align:center;font-variant-numeric:tabular-nums}
 
   .tips{margin:6px 0 0;padding-left:1.25em;color:var(--muted);font-size:15px}
   .tips li{margin:7px 0}
@@ -180,28 +185,6 @@
 <div class="wrap">
   <div class="capsule" aria-label="影视库状态"><span><i class="dot wait" id="capDot"></i><span class="cap-in" id="capText">影视库&nbsp;|&nbsp;检测中…</span></span></div>
 
-  <!-- 主播放服务器 -->
-  <section class="card" aria-label="主播放服务器状态">
-    <div class="card-head">
-      <div>
-        <h2>主播放服务器</h2>
-        <div class="addr mono">play.wuyk66.top:8920</div>
-      </div>
-      <span class="badge wait" id="srvBadge">检测中</span>
-    </div>
-    <div class="rows">
-      <div class="row"><span class="k">响应延迟</span><span class="v" id="srvLatency">—</span></div>
-      <div class="row"><span class="k">平均 / 抖动</span><span class="v" id="srvAvg">—</span></div>
-      <div class="row"><span class="k">服务名称</span><span class="v" id="srvName">—</span></div>
-      <div class="row"><span class="k">Emby 版本</span><span class="v mono" id="srvVer">—</span></div>
-    <div class="row"><span class="k">上次检测</span><span class="v mono" id="srvTime">—</span></div>
-    </div>
-    <div class="bar"><i id="srvBar"></i></div>
-    <div class="card-foot">
-      <span class="note" id="srvNote">检测中…</span>
-      <a href="https://play.wuyk66.top:8920" target="_blank" rel="noopener">打开片库 →</a>
-    </div>
-  </section>
 
   <!-- 服务状态 -->
   <div class="svc-grid" aria-label="服务状态">
@@ -210,10 +193,16 @@
         <div><h2>Emby 主播放服务器</h2><div class="addr mono">play.wuyk66.top:8920</div></div>
         <span class="badge wait" id="svcEmbyBadge">检测中</span>
       </div>
-      <div class="rows"><div class="row"><span class="k">响应延迟</span><span class="v" id="svcEmbyLatency">—</span></div></div>
+      <div class="rows">
+        <div class="row"><span class="k">响应延迟</span><span class="v" id="svcEmbyLatency">—</span></div>
+        <div class="row"><span class="k">服务名称</span><span class="v" id="srvName">—</span></div>
+        <div class="row"><span class="k">Emby 版本</span><span class="v mono" id="srvVer">—</span></div>
+        <div class="row"><span class="k">上次检测</span><span class="v mono" id="srvTime">—</span></div>
+      </div>
+      <div class="bar"><i id="srvBar"></i></div>
       <div class="heart" id="svcEmbyHeart" aria-hidden="true"></div>
       <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
-      <p class="desc">真实检测：读取 Emby 公开信息接口。</p>
+      <div class="card-foot"><span class="note" id="srvNote">检测中…</span><a href="https://play.wuyk66.top:8920" target="_blank" rel="noopener">打开片库 →</a></div>
     </section>
 
 
@@ -270,14 +259,13 @@
     <div class="stat-grid">
       <div class="stat"><div class="k">公网平均下行</div><div class="v" id="avgDown">-- <small>Mbps</small></div></div>
       <div class="stat"><div class="k">峰值下行速率</div><div class="v" id="peakDown">-- <small>Mbps</small></div></div>
-      <div class="stat"><div class="k">影视库线路延迟</div><div class="v" id="linePing">—</div></div>
-      <div class="stat"><div class="k">影视库线路抖动</div><div class="v" id="lineJitter">—</div></div>
+      <div class="stat"><div class="k">Emby 平均延迟</div><div class="v" id="linePing">—</div></div>
+      <div class="stat"><div class="k">Emby 链路抖动</div><div class="v" id="lineJitter">—</div></div>
     </div>
     <div class="wave">
-      <div class="k">影视库线路 5 次心跳延迟波形</div>
-      <svg id="waveSvg" viewBox="0 0 600 72" preserveAspectRatio="none" aria-hidden="true">
-        <polyline id="waveLine" fill="none" stroke="#2fbf71" stroke-width="2.5" points=""/>
-      </svg>
+      <div class="k" id="waveTitle">Emby 主服 5 连发微型包延迟波形</div>
+      <div class="wave-bars" id="waveBars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="wave-labels" id="waveLabels"><span>—</span><span>—</span><span>—</span><span>—</span><span>—</span></div>
     </div>
   </section>
 
@@ -420,30 +408,25 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   }
   function updateServer(results, info, done){
     var oks = results.filter(function(r){ return r.ok; }).map(function(r){ return r.ms; });
-    var badge = $("srvBadge");
     if (oks.length){
       var last = Math.round(oks[oks.length-1]), a = Math.round(avg(oks)), j = jitter(oks);
-      badge.className = "badge ok"; badge.textContent = "运行正常";
       var lsb = $("lineStateBadge"); lsb.className = "badge ok"; lsb.textContent = "线路通畅";
-      $("srvLatency").innerHTML = last + " <small>ms</small>";
       if (info){
         if (info.ServerName) $("srvName").textContent = info.ServerName;
         if (info.Version) $("srvVer").textContent = info.Version;
       }
       $("srvBar").className = "";
       $("srvBar").style.width = Math.max(8, Math.min(100, 100 - a/6)) + "%";
-      $("srvNote").textContent = "检测完成，服务器可达。"; $("srvAvg").innerHTML = a + " <small>ms</small> / " + (j===null?"—":Math.round(j)+" <small>ms</small>"); renderHistory();
+      $("srvNote").textContent = "检测完成，服务器可达。"; renderHistory();
       var ver = (info && info.Version) || ($("srvVer").textContent !== "—" ? $("srvVer").textContent : "");
       setCapsule("ok", "影视库 | " + (ver ? ver + " | " : "") + last + " ms");
       $("lineLatest").innerHTML = last + " <small>ms</small>";
       $("linePing").innerHTML = a + " <small>ms</small>";
       $("lineJitter").innerHTML = (j === null ? "—" : Math.round(j) + " <small>ms</small>");
     } else if (done){
-      badge.className = "badge bad"; badge.textContent = "未连通";
       var lsb2 = $("lineStateBadge"); lsb2.className = "badge bad"; lsb2.textContent = "线路未通";
-      $("srvLatency").textContent = "—";
       $("srvBar").className = "bad"; $("srvBar").style.width = "100%";
-      $("srvNote").textContent = "未连通，关 VPN 再刷新试试。"; $("srvAvg").textContent="—"; renderHistory();
+      $("srvNote").textContent = "未连通，关 VPN 再刷新试试。"; renderHistory();
       setCapsule("bad", "影视库 | 未连通");
       $("lineLatest").textContent = "—";
       $("linePing").textContent = "—"; $("lineJitter").textContent = "—";
@@ -452,14 +435,24 @@ document.addEventListener("DOMContentLoaded",function(){var b=document.getElemen
   }
 
   function drawWave(results){
-    var pts = [], max = 100;
-    results.forEach(function(r){ if (r.ok) max = Math.max(max, r.ms); });
-    results.forEach(function(r, i){
-      var x = 30 + i * (540 / Math.max(1, results.length - 1));
-      var y = r.ok ? 62 - (r.ms / max) * 52 : 66;
-      pts.push(x.toFixed(1) + "," + y.toFixed(1));
-    });
-    $("waveLine").setAttribute("points", pts.join(" "));
+    var bars = $("waveBars"), labels = $("waveLabels");
+    var oks = results.filter(function(r){ return r.ok; }).map(function(r){ return r.ms; });
+    var max = Math.max.apply(null, oks.concat([100]));
+    var j = jitter(oks);
+    $("waveTitle").textContent = "Emby 主服 5 连发微型包延迟波形 · 成功 " + oks.length + "/5" +
+      (j === null ? "" : " · 抖动 " + (j > 100 ? "偏高" : "正常"));
+    bars.innerHTML = ""; labels.innerHTML = "";
+    for (var i = 0; i < 5; i++){
+      var r = results[i], bar = document.createElement("i"), lab = document.createElement("span");
+      if (!r){ bar.style.height = "14px"; lab.textContent = "—"; }
+      else if (!r.ok){ bar.className = "fail"; bar.style.height = "72px"; lab.textContent = "失败"; }
+      else {
+        bar.className = r.ms > 300 ? "slow" : "ok";
+        bar.style.height = Math.round(16 + Math.sqrt(r.ms / max) * 56) + "px";
+        lab.textContent = Math.round(r.ms) + "ms";
+      }
+      bars.appendChild(bar); labels.appendChild(lab);
+    }
   }
 
   /* ---------- 宽带测速（Cloudflare 节点样本） ---------- */
