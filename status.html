@@ -19,6 +19,23 @@
   a{color:inherit}
   .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
   .wrap{max-width:860px;margin:0 auto;padding:0 16px 56px}
+  .hero{padding:38px 4px 8px;background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);background-size:72px 72px;border-bottom:1px solid var(--line);margin:0 -16px;padding-left:20px;padding-right:20px}
+  .hero h1{margin:0;font-size:clamp(34px,8vw,54px);font-weight:900;line-height:1.15;letter-spacing:-.01em;text-align:left}
+  .hero h1 .dim{color:#7d8581}
+  .hero p{color:var(--muted);font-size:16px;margin:16px 0 0;max-width:36em;text-align:left}
+  .hero .meta{color:var(--muted);font-size:14px;margin-top:14px}
+  .recheck{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:24px 0 30px;padding:17px;border-radius:999px;border:0;background:#f2f4f3;color:#0d0f10;font-size:17px;font-weight:800;cursor:pointer;min-height:3.4rem}
+  .recheck:disabled{opacity:.5;cursor:default}
+  .pill{display:inline-flex;align-items:center;border:1px solid rgba(47,191,113,.45);background:var(--accent-dim);color:var(--accent);border-radius:999px;padding:4px 14px;font-size:14px;font-weight:700;margin-left:12px;vertical-align:middle;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .pill.bad{border-color:rgba(224,90,65,.45);background:var(--red-dim);color:var(--red)}
+  .pill.wait{border-color:rgba(224,164,74,.45);background:transparent;color:var(--amber)}
+  table.rec{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+  table.rec th,table.rec td{text-align:left;padding:11px 10px;border-top:1px solid var(--line)}
+  table.rec th{color:var(--muted);font-weight:600;border-top:0}
+  .copybtn{margin-left:auto;flex:none;border-radius:999px;padding:9px 18px;border:1px solid var(--line);background:var(--card2);color:var(--ink);font-weight:700;cursor:pointer;font-size:14px}
+  .speed-top{align-items:flex-start;text-align:left}
+  .speed-top p{margin-left:0}
+
 
   header.top{position:sticky;top:0;z-index:10;background:rgba(13,15,16,.88);
     backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -102,6 +119,7 @@
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em;color:var(--ink);white-space:nowrap}
   footer{margin-top:40px;color:var(--muted);font-size:13.5px;text-align:center}
   footer a{text-underline-offset:4px}
+  .speed-top{align-items:flex-start;text-align:left}.speed-top p{margin-left:0;margin-right:0}
   @media (max-width:560px){
     .card{padding:20px 17px}
     .badge{margin-left:0}
@@ -122,7 +140,12 @@
 </header>
 
 <div class="wrap">
-  <div class="capsule"><span><i class="dot wait" id="capDot"></i><span id="capText">影视库 | 检测中…</span></span></div>
+  <section class="hero">
+    <h1 id="heroTitle">正在检测，<span class="dim">稍等一下。</span></h1>
+    <p id="heroDesc">从你当前设备直连影视库主播放服务器，看看现在能不能正常观影。</p>
+    <div class="meta">上次检测：<span id="heroTime">—</span> · 探测方式：浏览器直测</div>
+    <button class="recheck" id="recheckBtn" type="button">↻ 重新一键检测</button>
+  </section>
 
   <!-- 主播放服务器 -->
   <section class="card" aria-label="主播放服务器状态">
@@ -135,14 +158,12 @@
     </div>
     <div class="rows">
       <div class="row"><span class="k">响应延迟</span><span class="v" id="srvLatency">—</span></div>
-      <div class="row"><span class="k">平均 / 抖动</span><span class="v" id="srvAvg">—</span></div>
       <div class="row"><span class="k">服务名称</span><span class="v" id="srvName">—</span></div>
       <div class="row"><span class="k">Emby 版本</span><span class="v mono" id="srvVer">—</span></div>
-      <div class="row"><span class="k">上次检测</span><span class="v" id="srvTime">—</span></div>
     </div>
     <div class="bar"><i id="srvBar"></i></div>
     <div class="card-foot">
-      <span class="note" id="srvNote">正在从你的浏览器直连服务器检测…</span>
+      <span class="note" id="srvNote">服务端直测</span>
       <a href="https://play.wuyk66.top:8920" target="_blank" rel="noopener">打开片库 →</a>
     </div>
   </section>
@@ -151,18 +172,15 @@
   <section class="card" aria-label="移动线路检测">
     <div class="card-head">
       <div>
-        <h2>移动线路</h2>
-        <div class="addr">访客设备 → 影视库服务器</div>
+        <h2>移动线路<span class="pill wait" id="linePill">24h —</span></h2>
       </div>
-      <span class="badge wait" id="lineBadge">等待检测</span>
     </div>
-    <p class="desc">服务器在<strong>中国移动</strong>宽带上。这张卡测的是<strong>你当前网络到服务器</strong>的连通和延迟；心跳记录只存在你这台设备的浏览器里，打开页面时检测一次，不会上传。</p>
+    <p class="desc">服务器在移动宽带上，这里只测这一条线路，心跳为本机打开页面时的记录。</p>
     <div class="rows">
-      <div class="row"><span class="k">最新延迟</span><span class="v" id="lineLatest">—</span></div>
-      <div class="row"><span class="k">本地记录成功率</span><span class="v" id="lineRate">—</span></div>
+      <div class="row"><span class="k">最新</span><span class="v" id="lineLatest">—</span></div>
     </div>
     <div class="heart" id="heartBars" aria-hidden="true"></div>
-    <div class="heart-labels"><span>较早记录</span><span>最新检测</span></div>
+    <div class="heart-labels"><span>较早记录</span><span>最新心跳</span></div>
     <p class="empty-note" id="heartEmpty">暂无历史记录，本次检测完成后会记下第一条。</p>
   </section>
 
@@ -213,6 +231,14 @@
       <span class="note">检测结果来自你当前设备和网络。</span>
       <a href="./">返回使用手册 →</a>
     </div>
+  </section>
+
+  <!-- 最近检测记录 -->
+  <section class="card" aria-label="最近检测记录">
+    <div class="card-head"><div><h2>最近检测记录</h2></div>
+      <button class="copybtn" id="copyBtn" type="button">复制诊断报告</button></div>
+    <table class="rec"><thead><tr><th>检测时间</th><th>主服（8920）</th><th>状态</th></tr></thead>
+    <tbody id="recBody"><tr><td colspan="3" style="color:var(--muted)">暂无记录，检测完成后会出现在这里。</td></tr></tbody></table>
   </section>
 
   <footer>影视库 · <span class="mono">play.wuyk66.top:8920</span> · <a href="./">使用手册</a></footer>
@@ -277,11 +303,20 @@
     }
     $("heartEmpty").style.display = h.length ? "none" : "";
     var day = h.filter(function(r){ return Date.now() - r.t < 24*3600*1000; });
+    var pill = $("linePill");
     if (day.length){
       var ok = day.filter(function(r){ return r.ok; }).length;
-      $("lineRate").innerHTML = Math.round(ok/day.length*100) + "% <small>近24h 本地 " + day.length + " 次</small>";
-    } else {
-      $("lineRate").textContent = "—";
+      var pct = (ok/day.length*100).toFixed(2).replace(/\.00$/,"");
+      pill.textContent = "24h " + pct + "%";
+      pill.className = "pill" + (ok===day.length ? "" : (ok ? " wait" : " bad"));
+    } else { pill.textContent = "24h —"; pill.className = "pill wait"; }
+    var tb = $("recBody");
+    if (h.length){
+      tb.innerHTML = h.slice(-8).reverse().map(function(r){
+        return "<tr><td class='mono'>" + fmtTime(r.t) + "</td><td>" +
+          (r.ok ? "正常 (" + r.ms + " ms)" : "未连通") + "</td><td>" +
+          (r.ok ? "运行正常" : "未连通") + "</td></tr>";
+      }).join("");
     }
   }
 
@@ -312,38 +347,34 @@
 
   function updateServer(results, info, done){
     var oks = results.filter(function(r){ return r.ok; }).map(function(r){ return r.ms; });
-    var badge = $("srvBadge"), capDot = $("capDot"), capText = $("capText");
+    var badge = $("srvBadge");
     if (oks.length){
       var last = Math.round(oks[oks.length-1]), a = Math.round(avg(oks)), j = jitter(oks);
       badge.className = "badge ok"; badge.textContent = "运行正常";
-      capDot.className = "dot ok";
-      capText.textContent = "影视库" + (info && info.Version ? " | " + info.Version : "") + " | " + last + " ms";
+      $("heroTitle").innerHTML = "影视库，<span class=\"dim\">运行正常。</span>";
+      $("heroDesc").textContent = "主播放服务器响应正常，当前可以正常观影。";
       $("srvLatency").innerHTML = last + " <small>ms</small>";
-      $("srvAvg").innerHTML = a + " <small>ms</small>" + (j === null ? "" : " / " + Math.round(j) + " <small>ms</small>");
       if (info){
         if (info.ServerName) $("srvName").textContent = info.ServerName;
         if (info.Version) $("srvVer").textContent = info.Version;
       }
       $("srvBar").className = "";
       $("srvBar").style.width = Math.max(8, Math.min(100, 100 - a/6)) + "%";
-      $("srvNote").textContent = done ? "检测完成，服务器可达。" : "已连通，正在多测几次算平均…";
-      var lb = $("lineBadge");
-      lb.className = "badge ok"; lb.textContent = "线路通畅";
-      $("lineLatest").innerHTML = a + " <small>ms 平均</small>";
+      $("srvNote").textContent = "服务端直测";
+      $("lineLatest").innerHTML = last + " <small>ms</small>";
       $("linePing").innerHTML = a + " <small>ms</small>";
       $("lineJitter").innerHTML = (j === null ? "—" : Math.round(j) + " <small>ms</small>");
     } else if (done){
       badge.className = "badge bad"; badge.textContent = "未连通";
-      capDot.className = "dot bad"; capText.textContent = "影视库 | 未连通";
-      $("srvLatency").textContent = "—"; $("srvAvg").textContent = "—";
+      $("heroTitle").innerHTML = "暂时未连通，<span class=\"dim\">先别急。</span>";
+      $("heroDesc").textContent = "从你当前网络测不到服务器。开着 VPN 或网络没有 IPv6 时就会这样，先关 VPN 再重新检测。";
+      $("srvLatency").textContent = "—";
       $("srvBar").className = "bad"; $("srvBar").style.width = "100%";
-      $("srvNote").textContent = "从你当前网络测不到服务器。开着 VPN、或网络没有 IPv6 时就会这样，先关 VPN 再刷新；点「打开片库」能进登录页则说明是通的。";
-      var lb2 = $("lineBadge");
-      lb2.className = "badge bad"; lb2.textContent = "未连通";
+      $("srvNote").textContent = "服务端直测未连通";
       $("lineLatest").textContent = "—";
       $("linePing").textContent = "—"; $("lineJitter").textContent = "—";
     }
-    if (done) $("srvTime").textContent = fmtTime(Date.now());
+    if (done) $("heroTime").textContent = fmtTime(Date.now());
   }
 
   function drawWave(results){
@@ -426,8 +457,30 @@
     });
   });
 
+  var checking = false;
+  function doCheck(){
+    if (checking) return Promise.resolve();
+    checking = true;
+    var b = $("recheckBtn"); b.disabled = true; b.textContent = "检测中…";
+    return runCheck().then(function(){
+      checking = false; b.disabled = false; b.innerHTML = "↻ 重新一键检测";
+    });
+  }
+  $("recheckBtn").addEventListener("click", doCheck);
+  $("copyBtn").addEventListener("click", function(){
+    var h = loadHistory(), last = h[h.length-1];
+    var txt = "影视库诊断报告\n服务器 play.wuyk66.top:8920\n状态 " +
+      (last ? (last.ok ? "运行正常 " + last.ms + " ms" : "未连通") : "暂无记录") +
+      "\n版本 " + $("srvVer").textContent + "\n检测时间 " + $("heroTime").textContent +
+      "\n移动线路 " + $("linePill").textContent + " 最新 " + $("lineLatest").textContent.trim();
+    var btn = this;
+    function done(){ btn.textContent = "已复制"; setTimeout(function(){ btn.textContent = "复制诊断报告"; }, 1600); }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, done);
+    else done();
+  });
+
   renderHistory();
-  runCheck();
+  doCheck();
 })();
 </script>
 </body>
