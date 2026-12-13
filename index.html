@@ -230,9 +230,9 @@
     <a class="brand" href="#top"><span class="play">▶</span><span class="name">影视库</span></a>
     <div class="search"><span>⌕</span><input id="search" type="search" placeholder="搜索：卡顿、字幕、偏色、连不上…" aria-label="搜索手册" /></div>
     <nav class="main">
-      <a href="#access">设备接入</a><a href="#quality">画质与字幕</a><a href="#status">状态检测</a><a href="#faq">故障排查</a>
+      <a href="#access">设备接入</a><a href="#quality">画质与字幕</a><a href="status.html">状态检测</a><a href="#faq">故障排查</a>
     </nav>
-    <button class="status-pill" id="pillBtn" type="button"><span class="dot wait" id="pillDot"></span><span id="pillText">检测中…</span></button>
+    <a class="status-pill" id="pillBtn" href="status.html" style="text-decoration:none"><span class="dot wait" id="pillDot"></span><span id="pillText">检测中…</span></a>
     <button class="theme-btn" id="themeBtn" type="button" aria-label="切换深色/浅色"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
   </div>
 </header>
@@ -245,7 +245,7 @@
         <p class="lede">这是「影视库」的使用手册：照着填好主机和端口，手机、电视、电脑都能连上片库；连不上时先点一键检测，看看服务器在不在线。</p>
         <div class="cta-row">
           <a class="btn primary" href="https://play.wuyk66.top:8920" target="_blank" rel="noopener">打开影视库网页端 →</a>
-          <button class="btn" type="button" data-check><span class="dot wait" data-check-dot></span>一键检测服务器状态</button>
+          <a class="btn" href="status.html"><span class="dot wait" data-check-dot></span>一键检测服务器状态</a>
         </div>
       </div>
       <div class="server-table" aria-label="服务器信息">
@@ -264,7 +264,7 @@
       <div class="hero-badge" role="status" aria-live="polite"><span class="dot wait" id="badgeDot"></span><span id="badgeText">影视库 <span class="sep">|</span> 检测中…</span></div>
       <figcaption class="hero-tip">
         <p>第一次打开官方 App，如果弹出 Emby Connect 登录，先点「跳过（Skip）」，再手动填上面的主机与端口。</p>
-        <a href="#status">一键检测服务器状态 →</a>
+        <a href="status.html">一键检测服务器状态 →</a>
       </figcaption>
     </figure>
   </div>
@@ -400,45 +400,6 @@
     </div>
   </section>
 
-  <!-- 状态检测 -->
-  <section id="status" data-searchable>
-    <div class="sec-head">
-      <h2>服务器状态，<span class="dim">一键检测。</span></h2>
-      <p>检测从你当前这台设备的浏览器直接发往服务器，测的是「你这条网络到服务器」通不通、快不快。</p>
-    </div>
-
-    <div class="card">
-      <div class="status-hero">
-        <div>
-          <div class="big" id="statusBig">正在检测…</div>
-          <div class="sub" id="statusSub">目标：<span class="mono">play.wuyk66.top:8920</span> · 上次检测：<span id="lastCheck">—</span></div>
-        </div>
-        <div class="spacer"></div>
-        <button class="btn primary" type="button" data-check id="recheckBtn">↻ 重新一键检测</button>
-      </div>
-
-      <div class="stat-grid">
-        <div class="stat"><div class="k">服务器状态</div><div class="v" id="statState">检测中</div></div>
-        <div class="stat"><div class="k">响应延迟</div><div class="v"><span data-latency>—</span> <small>ms</small></div></div>
-        <div class="stat"><div class="k">服务器名称 / 版本</div><div class="v" id="statVersion" style="font-size:16px;padding-top:5px">—</div></div>
-        <div class="stat"><div class="k">5 连测平均 / 抖动</div><div class="v" id="statAvg" style="font-size:16px;padding-top:5px">—</div></div>
-      </div>
-
-      <div class="ping-bars" id="pingBars" aria-hidden="true">
-        <i class="idle" style="height:18%"></i><i class="idle" style="height:18%"></i><i class="idle" style="height:18%"></i><i class="idle" style="height:18%"></i><i class="idle" style="height:18%"></i>
-      </div>
-      <div class="ping-note"><span>连续 5 次探测的延迟（柱子越高越慢）</span><span id="pingDetail">待检测</span></div>
-
-      <div class="fallback" id="fallback">
-        <strong id="fallbackTitle">服务器可能正常，是当前网络到不了它。</strong>
-        <span id="fallbackText">这台服务器走 IPv6：当前浏览器如果开着 VPN、或所在网络没有 IPv6（在 Muse 里打开时也可能这样），检测就会失败，这不等于服务器挂了。关掉 VPN 或切到手机流量再重试；也可以直接打开网页端，能出现登录页就说明服务器在线。</span>
-        <div class="actions">
-          <button class="btn primary" type="button" id="retryAfterNetworkBtn">关 VPN / 切流量后重试检测</button>
-          <a class="btn" href="https://play.wuyk66.top:8920" target="_blank" rel="noopener">打开影视库网页端验证 →</a>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- 故障排查 -->
   <section id="faq" data-searchable>
@@ -452,7 +413,7 @@
         <summary>客户端提示连不上服务器</summary>
         <div class="body">
           <ul>
-            <li>先点本页「一键检测」：显示在线，说明服务器没事，问题在客户端填法或你这边的网络。</li>
+            <li>先点「一键检测」：显示在线，说明服务器没事，问题在客户端填法或你这边的网络。</li>
             <li>核对三件套：主机 <code>play.wuyk66.top</code>、端口 <code>8920</code>、HTTPS 打开。端口填成 8096/8097/8443 在外网都连不上。</li>
             <li>主机栏不要带 <code>:8920</code> 又在端口栏重复填；也不要在地址后面加 <code>/web</code> 之类路径。</li>
             <li>换个网络试：WiFi 连不上就切手机流量，反之亦然。开着 VPN 先关掉——服务器走 IPv6，VPN 或没有 IPv6 的网络到不了它，检测显示未连通也不代表服务器挂了。</li>
@@ -536,7 +497,7 @@
     <div class="row">
       <span><strong style="color:var(--ink)">影视库</strong> · <span class="mono">https://play.wuyk66.top:8920</span></span>
       <a href="https://play.wuyk66.top:8920" target="_blank" rel="noopener">打开网页端</a>
-      <a href="#status">状态检测</a>
+      <a href="status.html">状态检测</a>
       <a href="#access">设备接入</a>
       <span style="margin-left:auto">账号密码请妥善保管，不要外传。</span>
     </div>
@@ -621,241 +582,38 @@
     }
   });
 
-  /* status check */
+  /* capsule status: pill + hero badge only; full check lives on status.html */
   var pillDot = document.getElementById("pillDot"), pillText = document.getElementById("pillText");
-  var statusBig = document.getElementById("statusBig"), lastCheck = document.getElementById("lastCheck");
-  var statState = document.getElementById("statState"), statVersion = document.getElementById("statVersion");
-  var statAvg = document.getElementById("statAvg"), pingDetail = document.getElementById("pingDetail");
-  var pingBars = document.getElementById("pingBars"), fallback = document.getElementById("fallback");
-  var fallbackTitle = document.getElementById("fallbackTitle");
-  var fallbackText = document.getElementById("fallbackText");
-  var retryAfterNetworkBtn = document.getElementById("retryAfterNetworkBtn");
-  function setFallback(kind){
-    if(kind === "reachable"){
-      fallbackTitle.textContent = "服务器可达，只是浏览器读不到详情。";
-      fallbackText.textContent = "跨域限制让浏览器拿不到服务器名称和版本，但连接本身是通的，可以正常打开网页端登录观影。";
-      retryAfterNetworkBtn.style.display = "none";
-    } else {
-      fallbackTitle.textContent = "服务器可能正常，是当前网络到不了它。";
-      fallbackText.textContent = "这台服务器走 IPv6：当前浏览器如果开着 VPN、或所在网络没有 IPv6（在 Muse 里打开时也可能这样），检测就会失败，这不等于服务器挂了。关掉 VPN 或切到手机流量再重试；也可以直接打开网页端，能出现登录页就说明服务器在线。";
-      retryAfterNetworkBtn.style.display = "";
-    }
-  }
-  var checking = false;
-  /* hero capsule: ● 影视库 | 版本号 | 延迟 ms (version read live from
-     /System/Info/Public; the server echoes CORS origins, verified) */
   var badgeDot = document.getElementById("badgeDot"), badgeText = document.getElementById("badgeText");
-  var serverVersion = "", badgeMs = null, badgeState = "wait";
-  function refreshBadge(){
-    badgeDot.className = "dot " + (badgeState === "ok" ? "ok" : badgeState === "bad" ? "grey" : "wait");
-    var sep = ' <span class="sep">|</span> ';
-    if(badgeState === "bad"){
-      badgeText.innerHTML = "影视库" + sep + "未连通";
-    } else if(badgeState === "ok"){
-      badgeText.innerHTML = "影视库" + sep + (serverVersion || "读取版本中…") +
-        (badgeMs != null ? sep + Math.round(badgeMs) + " ms" : "");
-    } else {
-      badgeText.innerHTML = "影视库" + sep + (serverVersion ? serverVersion + sep : "") + "检测中…";
-    }
-  }
-
   function setDots(cls){
     document.querySelectorAll("[data-check-dot]").forEach(function(d){ d.className = "dot " + cls; });
     pillDot.className = "dot " + cls;
   }
-  function setLatency(ms){
-    document.querySelectorAll("[data-latency]").forEach(function(el){
-      el.textContent = (ms == null ? "—" : Math.round(ms));
-    });
+  function setBadge(state, version, ms){
+    badgeDot.className = "dot " + (state === "ok" ? "ok" : state === "bad" ? "grey" : "wait");
+    var sep = ' <span class="sep">|</span> ';
+    if(state === "bad") badgeText.innerHTML = "影视库" + sep + "未连通";
+    else if(state === "ok") badgeText.innerHTML = "影视库" + sep + (version || "在线") + (ms != null ? sep + Math.round(ms) + " ms" : "");
+    else badgeText.innerHTML = "影视库" + sep + "检测中…";
   }
-  var checkGen = 0;
-  function fetchWithTimeout(url, opts, ms){
-    opts = opts || {};
+  (function probe(){
+    var t0 = performance.now(), done = false;
     var ctrl = ("AbortController" in window) ? new AbortController() : null;
-    if(ctrl) opts.signal = ctrl.signal;
-    /* race as well as abort: some webviews ignore abort, the UI must still finish */
-    var timeout = new Promise(function(_, reject){
-      setTimeout(function(){ if(ctrl) ctrl.abort(); reject(new Error("timeout")); }, ms);
-    });
-    return Promise.race([fetch(url, opts), timeout]);
-  }
-  function probeOnce(mode, ms){
-    var t0 = performance.now();
-    return fetchWithTimeout(INFO, {mode:mode, cache:"no-store"}, ms).then(function(r){
-      var elapsed = performance.now() - t0;
-      if(mode === "no-cors") return {ms:elapsed, info:null, opaque:true};
+    var timer = setTimeout(function(){ if(ctrl) ctrl.abort(); fail(); }, 5000);
+    function fail(){
+      if(done) return; done = true; clearTimeout(timer);
+      setDots("bad"); pillText.textContent = "未连通"; setBadge("bad");
+    }
+    fetch(INFO, {mode:"cors", cache:"no-store", signal: ctrl ? ctrl.signal : undefined}).then(function(r){
       if(!r.ok) throw new Error("http " + r.status);
-      return r.json().then(function(j){ return {ms:elapsed, info:j, opaque:false}; },
-        function(){ return {ms:elapsed, info:null, opaque:false}; });
-    });
-  }
-  function drawBars(samples){
-    pingBars.innerHTML = "";
-    var vals = samples.filter(function(s){ return s != null; });
-    var max = Math.max.apply(null, vals.concat([300]));
-    samples.forEach(function(s){
-      var bar = document.createElement("i");
-      if(s === undefined){ bar.className = "idle"; bar.style.height = "18%"; }
-      else if(s === null){ bar.className = "fail"; bar.style.height = "100%"; }
-      else { bar.style.height = Math.max(10, Math.min(100, s / max * 100)) + "%"; }
-      pingBars.appendChild(bar);
-    });
-  }
-  function runCheck(scroll){
-    if(checking) return;
-    checking = true;
-    var gen = ++checkGen;
-    var startedAt = Date.now();
-    var samples = [undefined, undefined, undefined, undefined, undefined];
-    var doneCount = 0, anyOk = false, firstInfo = null, opaque = false, mode = "cors";
-    setDots("wait"); pillText.textContent = "检测中…";
-    badgeState = "wait"; badgeMs = null; refreshBadge();
-    statusBig.textContent = "正在检测…"; statState.textContent = "检测中";
-    pingDetail.textContent = "正在探测 0/5…";
-    fallback.classList.remove("show");
-    drawBars(samples);
-    if(scroll) document.getElementById("status").scrollIntoView({behavior:"smooth"});
-
-    var ticker = setInterval(function(){
-      if(gen !== checkGen){ clearInterval(ticker); return; }
-      pingDetail.textContent = "已完成 " + doneCount + "/5 次探测 · 已等 " +
-        Math.round((Date.now() - startedAt) / 1000) + " 秒";
-    }, 500);
-
-    function updateInfo(info){
-      if(gen !== checkGen || !info) return;
-      firstInfo = info;
-      if(info.Version) serverVersion = info.Version;
-      statVersion.textContent = "影视库" + (serverVersion ? " · " + serverVersion : "");
-      refreshBadge();
-      if(anyOk){
-        statusBig.textContent = "服务器运行正常，可以正常观影。";
-        fallback.classList.remove("show");
-      }
-    }
-    function record(i, res){
-      if(gen !== checkGen) return;
-      samples[i] = res ? res.ms : null;
-      doneCount++;
-      if(res && res.info) updateInfo(res.info);
-      if(res && res.opaque) opaque = true;
-      drawBars(samples);
-      if(res && !anyOk){
-        /* first success: show 在线 right away, don't wait for the rest */
-        anyOk = true;
-        setDots("ok");
-        badgeState = "ok"; badgeMs = res.ms; refreshBadge();
-        pillText.textContent = "在线 " + Math.round(res.ms) + "ms";
-        setLatency(res.ms);
-        statusBig.textContent = res.opaque ? "服务器可达，可以正常观影。" : "服务器运行正常，可以正常观影。";
-        statState.textContent = "在线";
-      } else if(!anyOk){
-        statusBig.textContent = "第一次没连上，正在重试…";
-        pillText.textContent = "重试中 " + doneCount + "/5";
-      }
-    }
-    function rest(){
-      /* always cors here: every probe is also a chance to read the
-         version, even if the no-cors probe won the first race */
-      var jobs = [];
-      for(var i = 1; i < 5; i++){
-        (function(idx){
-          jobs.push(probeOnce("cors", 3500).then(
-            function(res){ record(idx, res); },
-            function(){ record(idx, null); }));
-        })(i);
-      }
-      return Promise.all(jobs);
-    }
-    function finish(){
-      if(gen !== checkGen) return;
-      clearInterval(ticker);
-      checking = false;
-      var ok = samples.filter(function(s){ return s != null; });
-      lastCheck.textContent = new Date().toLocaleTimeString("zh-CN", {hour12:false});
-      drawBars(samples);
-      if(ok.length){
-        var avg = ok.reduce(function(a,b){return a+b;},0) / ok.length;
-        var jitter = Math.max.apply(null, ok) - Math.min.apply(null, ok);
-        setDots("ok");
-        badgeState = "ok"; badgeMs = avg; refreshBadge();
-        pillText.textContent = "在线 " + Math.round(avg) + "ms";
-        setLatency(avg);
-        statusBig.textContent = opaque && !firstInfo ? "服务器可达，可以正常观影。" : "服务器运行正常，可以正常观影。";
-        statState.textContent = "在线";
-        statAvg.textContent = Math.round(avg) + " ms / ±" + Math.round(jitter/2) + " ms";
-        pingDetail.textContent = samples.map(function(s){ return s==null ? "失败" : Math.round(s)+"ms"; }).join(" · ");
-        if(firstInfo){
-          updateInfo(firstInfo);
-        } else {
-          /* connected but version not read yet: keep trying in the
-             background so the capsule ends up showing it */
-          statVersion.textContent = "读取中…";
-          var tries = 0;
-          (function retryInfo(){
-            if(gen !== checkGen || firstInfo) return;
-            probeOnce("cors", 6000).then(function(res){
-              if(gen !== checkGen) return;
-              if(res.info){ updateInfo(res.info); fallback.classList.remove("show"); }
-              else if(++tries < 2) retryInfo();
-              else { statVersion.textContent = "跨域受限，未读到"; setFallback("reachable"); fallback.classList.add("show"); }
-            }, function(){
-              if(gen !== checkGen) return;
-              if(++tries < 2) retryInfo();
-              else { statVersion.textContent = "跨域受限，未读到"; setFallback("reachable"); fallback.classList.add("show"); }
-            });
-          })();
-        }
-      } else {
-        setDots("bad");
-        badgeState = "bad"; badgeMs = null; refreshBadge();
-        pillText.textContent = "未连通";
-        setLatency(null);
-        statusBig.textContent = "当前网络没连上，服务器可能正常。";
-        statState.textContent = "未连通";
-        statVersion.textContent = "—";
-        statAvg.textContent = "—";
-        pingDetail.textContent = "5 次探测全部失败";
-        setFallback("unreachable");
-        fallback.classList.add("show");
-      }
-    }
-    /* First probe capped at 4s: reading server info (cors) and plain
-       reachability (no-cors) race in parallel, whichever connects first
-       flips the UI to 在线 immediately; the other four probes then run in
-       parallel at 3.5s each. Worst case ~7.5s, and a failure here only
-       proves this browser/network cannot reach the IPv6-only server. */
-    var restStarted = false;
-    function startRest(chosenMode){
-      if(restStarted || gen !== checkGen) return;
-      restStarted = true; mode = chosenMode;
-      rest().then(finish, finish);
-    }
-    var sample0Done = false, corsFailed = false, noCorsFailed = false;
-    function record0(res, chosenMode){
-      if(gen !== checkGen || sample0Done) return;
-      sample0Done = true;
-      record(0, res);
-      startRest(chosenMode);
-    }
-    function maybeFail0(){
-      if(corsFailed && noCorsFailed) record0(null, "no-cors");
-    }
-    probeOnce("cors", 4000).then(function(res){
-      if(gen !== checkGen) return;
-      if(res.info) updateInfo(res.info);
-      record0(res, "cors");
-    }, function(){ corsFailed = true; maybeFail0(); });
-    probeOnce("no-cors", 4000).then(function(res){
-      record0(res, "no-cors");
-    }, function(){ noCorsFailed = true; maybeFail0(); });
-  }
-  document.querySelectorAll("[data-check]").forEach(function(btn){
-    btn.addEventListener("click", function(){ runCheck(true); });
-  });
-  document.getElementById("pillBtn").addEventListener("click", function(){ runCheck(true); });
-  retryAfterNetworkBtn.addEventListener("click", function(){ runCheck(false); });
-  runCheck(false);
+      return r.json();
+    }).then(function(j){
+      if(done) return; done = true; clearTimeout(timer);
+      var ms = performance.now() - t0;
+      setDots("ok"); pillText.textContent = "在线 " + Math.round(ms) + "ms";
+      setBadge("ok", j && j.Version, ms);
+    }).catch(fail);
+  })();
 })();
 </script>
 </body>
