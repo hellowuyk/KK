@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
+<link rel="preconnect" href="https://cdn.npmmirror.com" crossorigin />
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+<link rel="preconnect" href="https://speed.cloudflare.com" crossorigin />
+<link rel="dns-prefetch" href="https://cdn.npmmirror.com" />
+<link rel="dns-prefetch" href="https://cdn.jsdelivr.net" />
 <title>影视库 · 状态检测</title>
 <style>
   :root{
@@ -181,7 +186,7 @@
   <section class="card" id="speed" aria-label="宽带测速">
     <div class="speed-top">
       <h2>实时观影带宽与链路抖动仪表盘</h2>
-      <p>下行走公网节点测速，不占服务器上行；线路只发 5 次心跳测延迟与抖动。约耗 5 MB 流量。</p>
+      <p>下行走公网节点测速，不占服务器上行；多节点自动选最快，约 3 秒出结果。</p>
       <button class="btn" id="speedBtn" type="button">开始测速</button>
     </div>
     <div class="gauge" aria-hidden="true">
@@ -390,42 +395,85 @@
     if (mbps >= 4)  return ["偏慢", "建议 720P 或更低码率"];
     return ["很慢", "建议先换网络再看，或选最低码率"];
   }
-  function downloadSample(totalBytes, onProgress){
-    var CONNS = 4, per = Math.ceil(totalBytes / CONNS);
-    var t0 = performance.now(), got = 0, peak = 0, lastT = t0, lastGot = 0, lastUi = 0;
-    function tick(){
-      var now = performance.now(), secs = (now - t0) / 1000;
-      if (secs <= 0) return;
-      var mbps = got * 8 / secs / 1e6;
+  /* 多源竞速：国内镜像(npmmirror) / jsDelivr / Cloudflare，先小样本选最快再测 */
+  var SPEED_SOURCES = [
+    {name:"国内镜像节点", url:"https://cdn.npmmirror.com/packages/typescript/5.6.3/typescript-5.6.3.tgz", size:4174590, range:true},
+    {name:"jsDelivr 节点", url:"https://cdn.jsdelivr.net/npm/typescript@5.6.3/lib/typescript.js", size:8927529, range:true},
+    {name:"Cloudflare 节点", url:"https://speed.cloudflare.com/__down", size:0, range:false}
+  ];
+  function fetchBytes(src, offset, bytes, signal, onChunk){
+    var url = src.range ? src.url + "?t=" + Date.now() + "-" + offset
+                        : src.url + "?bytes=" + bytes + "&t=" + Date.now() + "-" + offset;
+    var opts = {cache:"no-store", signal:signal};
+    if (src.range) opts.headers = {"Range":"bytes=" + offset + "-" + (offset + bytes - 1)};
+    return fetch(url, opts).then(function(r){
+      if (!r.ok || !r.body) throw new Error("bad");
+      var reader = r.body.getReader(), got = 0;
+      function step(){
+        return reader.read().then(function(res){
+          if (res.done) return got;
+          got += res.value.length;
+          if (onChunk) onChunk(res.value.length);
+          return step();
+        });
+      }
+      return step();
+    });
+  }
+  function probeSource(src, bytes){
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 1800) : null;
+    var t0 = performance.now();
+    return fetchBytes(src, 0, bytes || 262144, ctrl ? ctrl.signal : undefined, null).then(function(got){
+      if (timer) clearTimeout(timer);
+      var secs = Math.max(0.05, (performance.now() - t0) / 1000);
+      return {src:src, mbps: got * 8 / secs / 1e6};
+    }).catch(function(){ if (timer) clearTimeout(timer); return {src:src, mbps:0}; });
+  }
+  function mainTest(src, onProgress){
+    var CONNS = 6, CHUNK = 1048576, DEADLINE_MS = 2500, CAP = 30 * 1048576;
+    var ctrl = ("AbortController" in window) ? new AbortController() : null;
+    var got = 0, peak = 0, t0 = null, baseT = null, baseGot = 0, lastT = 0, lastGot = 0, lastUi = 0, stopped = false;
+    function nowMbps(){
+      if (!t0) return 0;
+      var now = performance.now();
+      if (!baseT && now - t0 >= 400){ baseT = now; baseGot = got; }
+      var from = baseT || t0, fromGot = baseT ? baseGot : 0;
+      var secs = Math.max(0.05, (now - from) / 1000);
+      return (got - fromGot) * 8 / secs / 1e6;
+    }
+    function onChunk(n){
+      if (!t0){ t0 = performance.now(); lastT = t0; }
+      got += n;
+      var now = performance.now();
       if (now - lastT >= 200){
         var inst = (got - lastGot) * 8 / ((now - lastT) / 1000) / 1e6;
         if (inst > peak) peak = inst;
         lastT = now; lastGot = got;
       }
-      if (onProgress && now - lastUi >= 100){ lastUi = now; onProgress(mbps, Math.max(peak, mbps)); }
+      if (onProgress && now - lastUi >= 80){ lastUi = now; var m = nowMbps(); onProgress(m, Math.max(peak, m)); }
+      if ((got >= CAP || (t0 && now - t0 >= DEADLINE_MS)) && !stopped){
+        stopped = true; if (ctrl) ctrl.abort();
+      }
     }
-    function one(i){
-      var url = "https://speed.cloudflare.com/__down?bytes=" + per + "&t=" + Date.now() + "-" + i;
-      return fetch(url, {cache:"no-store"}).then(function(r){
-        if (!r.ok || !r.body) throw new Error("bad response");
-        var reader = r.body.getReader();
-        function step(){
-          return reader.read().then(function(res){
-            if (res.done) return null;
-            got += res.value.length; tick();
-            return step();
-          });
-        }
-        return step();
-      });
+    function worker(i){
+      var offset = i * CHUNK;
+      function loop(){
+        if (stopped) return Promise.resolve();
+        var off = src.range ? (offset % Math.max(CHUNK, src.size - CHUNK)) : offset;
+        return fetchBytes(src, off, CHUNK, ctrl ? ctrl.signal : undefined, onChunk)
+          .then(function(){ offset += CONNS * CHUNK; return loop(); })
+          .catch(function(){ return null; });
+      }
+      return loop();
     }
     var jobs = [];
-    for (var i = 0; i < CONNS; i++) jobs.push(one(i));
-    return Promise.all(jobs).then(function(){
-      var secs = (performance.now() - t0) / 1000;
-      var mbps = got * 8 / secs / 1e6;
-      if (onProgress) onProgress(mbps, Math.max(peak, mbps));
-      return {mbps: mbps, peak: Math.max(peak, mbps), bytes: got};
+    for (var i = 0; i < CONNS; i++) jobs.push(worker(i));
+    var hardStop = new Promise(function(res){ setTimeout(function(){ stopped = true; if (ctrl) ctrl.abort(); res(); }, 4000); });
+    return Promise.race([Promise.all(jobs), hardStop]).then(function(){
+      var m = nowMbps();
+      if (got < 100000) throw new Error("too little");
+      return {mbps:m, peak:Math.max(peak, m), bytes:got, srcName:src.name};
     });
   }
   var speedRunning = false;
@@ -434,12 +482,21 @@
     speedRunning = true;
     var btn = $("speedBtn");
     btn.disabled = true; btn.textContent = "测速中…";
-    $("speedRating").innerHTML = "测速中<small>正在从 Cloudflare 节点下载样本…</small>";
     setGauge(0);
-    /* 心跳与测速并行：小预热后 5MB 四连接，数字实时跳 */
+    $("avgDown").innerHTML = "0.0 <small>Mbps</small>";
+    $("peakDown").innerHTML = "0.0 <small>Mbps</small>";
+    var dots = 0;
+    $("speedRating").innerHTML = "测速中<small>正在选最快节点…</small>";
+    var anim = setInterval(function(){
+      dots = (dots + 1) % 4;
+      btn.textContent = "测速中" + "…".slice(0,1) + ".".repeat(dots);
+    }, 300);
     runCheck();
-    downloadSample(200000, null).catch(function(){ return null; }).then(function(){
-      return downloadSample(5000000, function(m, pk){
+    Promise.all(SPEED_SOURCES.map(probeSource)).then(function(rs){
+      rs.sort(function(a,b){ return b.mbps - a.mbps; });
+      var best = rs[0].mbps > 0 ? rs[0].src : SPEED_SOURCES[2];
+      $("speedRating").innerHTML = "测速中<small>已选" + best.name + "，下载样本中…</small>";
+      return mainTest(best, function(m, pk){
         setGauge(m);
         $("avgDown").innerHTML = m.toFixed(1) + " <small>Mbps</small>";
         $("peakDown").innerHTML = pk.toFixed(1) + " <small>Mbps</small>";
@@ -448,17 +505,22 @@
       setGauge(res.mbps);
       var r = ratingFor(res.mbps);
       $("speedRating").innerHTML = "评级：" + r[0] + "<small>" + r[1] + " · 样本 " +
-        (res.bytes/1048576).toFixed(1) + " MB（Cloudflare 节点，不占服务器上行）</small>";
+        (res.bytes/1048576).toFixed(1) + " MB（" + res.srcName + "，不占服务器上行）</small>";
       $("avgDown").innerHTML = res.mbps.toFixed(1) + " <small>Mbps</small>";
       $("peakDown").innerHTML = Math.max(res.peak, res.mbps).toFixed(1) + " <small>Mbps</small>";
     }).catch(function(){
       $("speedRating").innerHTML = "测速失败<small>测速节点没连上（VPN 或网络拦截都可能），影视库线路心跳结果不受影响。</small>";
       $("avgDown").innerHTML = "-- <small>Mbps</small>"; $("peakDown").innerHTML = "-- <small>Mbps</small>";
     }).then(function(){
+      clearInterval(anim);
       speedRunning = false;
       btn.disabled = false; btn.textContent = "重新测速";
     });
   });
+  /* 页面打开预热测速连接，点测速不用等建连 */
+  setTimeout(function(){
+    SPEED_SOURCES.forEach(function(src){ probeSource(src, 32768).catch(function(){}); });
+  }, 800);
 
   var checking = false;
   function doCheck(){ if(checking) return Promise.resolve(); checking=true; return runCheck().then(function(){checking=false;}); }
